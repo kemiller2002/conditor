@@ -677,6 +677,16 @@ recommended 1.5.0 → 1.6.0.
   repair is pending.
 - **CON-354** A successful current upgrade's idempotency proof (CON-289)
   SHALL require no remaining transitions and no remaining pin repairs.
+- **CON-377** A foundations capability that records its release asset as
+  `releaseArtifact` (the frozen indy-init scaffold does so for Folio 0.3.0)
+  SHALL move with its version under the CON-331 guarantees when, and only
+  when, the recorded URL is the embedded descriptor's `releaseArtifacts` URL
+  for the source version and the descriptor names one for the target: the
+  edit sets exactly `version` and `releaseArtifact` to the target's values,
+  and the release-asset move is bound into the digest. A recorded URL that is
+  not Conditor's, a version without a descriptor release asset, and every
+  other release-naming key (for example `sourceCommit`) SHALL still be
+  refused. Source: WI-0055 (`docs/evidence/2026-10-27-indy-preset-kickoff-set.md`).
 
 - **CON-355** A Conditor lock SHALL NOT depend on untracked or ignored files
   in the working tree. In a Git work tree, Conditor SHALL record structural

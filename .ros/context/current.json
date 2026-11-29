@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-11-26T00:32:22Z",
+  "updatedAt": "2026-11-29T09:01:57.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -3950,6 +3950,48 @@
         }
       },
       "completedAt": "2026-11-26T00:32:22Z"
+    },
+    {
+      "id": "WI-0055",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/WebPackageBinding.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/FolioFoundationsUpgradeTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-29T09:01:57.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261129T085337930Z-02223bfa"
+      ],
+      "latestCheckpoint": {
+        "id": "55c2bd12c1f4c9b166073688",
+        "recordedAt": "2026-11-29T09:01:42.000Z",
+        "executionId": "EXE-20261129T085337930Z-02223bfa",
+        "repository": "conditor",
+        "branch": "claude/conditor-wi-0055-folio-upgrade",
+        "commit": "166f617a036436fd2175c227b02f7179cfedebc7",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-wi-0055-folio-upgrade",
+        "remoteCommit": "166f617a036436fd2175c227b02f7179cfedebc7",
+        "summary": "Regression test and fix: Folio releaseArtifact moves with its foundations version (CON-377); 1751 pass, 0 fail",
+        "nextAction": "Complete WI-0055 and open the draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-29T09:01:57.000Z",
+      "conclusion": "upgrade --current moves the Folio 0.3.0 -> 0.4.1 foundations capability with its descriptor-proven releaseArtifact (CON-377); unprovable keys are still refused"
     }
   ]
 }
