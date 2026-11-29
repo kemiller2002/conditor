@@ -27,6 +27,7 @@
     <Compile Include="LibraryScaffoldTests.fs" />
     <Compile Include="WebScaffoldTests.fs" />
     <Compile Include="ClaudeConfigurationTests.fs" />
+    <Compile Include="FolioFoundationsUpgradeTests.fs" />
     <Compile Include="TestEnvironmentTests.fs" />
     <Compile Include="AcceptancePreflightTests.fs" />
     <Compile Include="RehearsalTests.fs" />

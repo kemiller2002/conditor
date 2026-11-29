@@ -210,7 +210,13 @@ The edit is surgical: exactly the capability's plain `version` value changes,
 and the plan proves that the edited document differs only there. A capability
 carrying a release-specific key other than `required`, `version` and
 `boundaryManifest` (for example `sourceCommit`) is refused, because Conditor
-cannot prove its new value. The file's SHA-256 is bound into the digest. It is
+cannot prove its new value. The one exception is `releaseArtifact`, which the
+frozen indy-init scaffold records for Folio 0.3.0 (CON-377): when it is the
+embedded descriptor's `releaseArtifacts` URL for the source version and the
+descriptor names one for the target, it moves to the target's URL with the
+version, and the plan proves the document differs only in those two values.
+Any other recorded URL, or a target without a descriptor release asset, is
+refused. The file's SHA-256 is bound into the digest. It is
 backed up with the `package.json` and lockfiles, restored with them, and its
 post-condition is checked after npm runs.
 
