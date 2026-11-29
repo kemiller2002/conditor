@@ -61,7 +61,9 @@ let private expectedPaths =
       "release/echelon.release-input.json"
       "SDE-MAP.md"
       "context/CURRENT-STATE.md"
-      ".gitignore" ]
+      ".gitignore"
+      ".claude/settings.json"
+      "CLAUDE.md" ]
 
 let private contains (needle: string) (files: Map<string, string>) path =
     files |> Map.tryFind path |> Option.exists (fun text -> text.Contains(needle, StringComparison.Ordinal))

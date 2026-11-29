@@ -870,3 +870,32 @@ Source: `.praxis/inbox/documents/2026-10-28-EII-E-test-environment-contract.md`
   refuses a run and 2 when the contract cannot be read. Source:
   `.praxis/inbox/documents/2026-10-28-ESO-P6-test-environment-single-source.md`
   (WI-0059, Echelon development speed optimization, Priority Six).
+
+## Claude Code defaults (Praxis issue #316)
+
+Source: Praxis issue #316 (WI-0085). Decision: `DF-CON-2026-A009`.
+Documentation: `docs/claude-code-defaults.md`.
+
+- **CON-378** Every scaffold SHALL distribute the versioned Claude Code
+  defaults (`ClaudeDefaults.Version`). These are a thin `CLAUDE.md` entry point
+  that points to `AGENTS.md`, and `.claude/settings.json` defaults that select
+  the `sonnet` model and deny reads of secrets (`.env`, `.env.*`) and of
+  generated output (`node_modules`, `bin`, `obj`, minified assets). The
+  defaults SHALL NOT deny CSV, JSONL, lockfiles, logs or generated
+  requirements.
+- **CON-379** `CLAUDE.md` SHALL be written only when the repository has none.
+  An existing `CLAUDE.md` SHALL never be changed.
+- **CON-380** `.claude/settings.json` SHALL be a partially managed file. On
+  every `init`, Conditor's defaults SHALL be merged into it additively:
+  - every existing key, value and list entry is kept;
+  - a missing key is added;
+  - objects merge recursively;
+  - lists are unioned, with the repository's entries first;
+  - an existing single value wins.
+
+  A file that already holds every default SHALL be left byte-for-byte
+  unchanged. A file that is not a JSON object SHALL be refused before
+  mutation and never overwritten.
+- **CON-381** The documentation SHALL state that repository permission
+  rules do not apply in multi-repository cloud sessions, so the deny list is
+  not a security boundary.

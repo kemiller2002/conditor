@@ -23,6 +23,7 @@
     <Compile Include="BranchProtection.fs" />
     <Compile Include="CiPolicy.fs" />
     <Compile Include="WebPackageRelease.fs" />
+    <Compile Include="ClaudeConfiguration.fs" />
     <Compile Include="Scaffolding.fs" />
     <Compile Include="Planner.fs" />
     <Compile Include="ProcessRunner.fs" />

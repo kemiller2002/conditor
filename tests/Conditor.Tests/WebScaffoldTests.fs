@@ -76,6 +76,7 @@ let private expectedPaths =
       ".github/branch-protection.json"
       "DEPLOYMENT.md"
       ".claude/settings.json"
+      "CLAUDE.md"
       "SDE-MAP.md"
       "context/CURRENT-STATE.md"
       ".gitignore" ]
@@ -344,6 +345,9 @@ let run (check: string -> bool -> unit) =
 
                 check "the agent may run the repository toolchain and pull-request flow unattended"
                     ([ "Bash(git *)"; "Bash(gh pr *)"; "Bash(dotnet *)"; "Bash(npm *)"; "Bash(npx *)"; "Bash(./praxis *)" ] |> List.forall (fun rule -> List.contains rule allow))
+
+                check "the web settings already carry every versioned Claude default (DF-CON-2026-A009)"
+                    (ManagedJson.ensure ClaudeDefaults.SettingsPath (Some text) ClaudeDefaults.settings = Ok None)
 
                 check "force pushes and repository deletion stay denied"
                     ([ "Bash(git push --force *)"; "Bash(git push -f *)"; "Bash(gh repo delete *)" ] |> List.forall (fun rule -> List.contains rule deny))

@@ -134,10 +134,22 @@ module Installer =
             if File.Exists temporary then
                 File.Delete temporary
 
+    /// A JSON file has no comment syntax for region markers: its managed
+    /// region is the set of defaults Conditor merges in, additively, keeping
+    /// every key and entry the repository already has (DF-CON-2026-A009).
+    let private ensureManagedJson (fullPath: string) (relativePath: string) (content: string) =
+        let existing = if File.Exists fullPath then Some(File.ReadAllText fullPath) else None
+
+        match ManagedJson.ensure relativePath existing content with
+        | Error error -> Error error
+        | Ok None -> Ok()
+        | Ok(Some merged) -> writeAtomically fullPath merged $"Unable to merge Conditor's defaults into '{relativePath}'"
+
     let private ensureManagedRegion (target: string) (relativePath: string) (regionId: string) (content: string) =
         match safePath target relativePath with
         | None ->
             Error $"Managed scaffold path escapes the target repository: {relativePath}"
+        | Some fullPath when ManagedJson.manages relativePath -> ensureManagedJson fullPath relativePath content
         | Some fullPath ->
             let managed = renderManagedRegion relativePath regionId content
 
