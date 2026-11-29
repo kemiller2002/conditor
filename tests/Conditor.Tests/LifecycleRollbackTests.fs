@@ -242,7 +242,7 @@ let private lifecycleOwnedPin check =
 
     // The edit itself: already at the target is verified; anything else still refuses.
     let path = Path.Combine(temp "edit", "foundations.json")
-    let edit = { Path = path; Sha256 = ""; Capability = "praxis"; FromVersion = "3.11.0"; ToVersion = "3.12.0" } : FoundationsEdit
+    let edit = { Path = path; Sha256 = ""; Capability = "praxis"; FromVersion = "3.11.0"; ToVersion = "3.12.0"; ReleaseArtifact = None } : FoundationsEdit
     File.WriteAllText(path, foundations "3.12.0")
     check "a foundations pin already at exactly the target is verified, not refused" (WebPackageBinding.applyFoundations edit = Ok() && File.ReadAllText path = foundations "3.12.0")
     File.WriteAllText(path, foundations "3.10.0")

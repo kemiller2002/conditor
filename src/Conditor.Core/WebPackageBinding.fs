@@ -41,7 +41,11 @@ type FoundationsEdit =
       Sha256: string
       Capability: string
       FromVersion: string
-      ToVersion: string }
+      ToVersion: string
+      /// The capability's `releaseArtifact` moving with the version (source
+      /// URL, target URL), when it records one. Both URLs are the embedded
+      /// descriptor's `releaseArtifacts` for the two versions (WI-0055).
+      ReleaseArtifact: (string * string) option }
 
 /// A release at which a web package breaks what applications author
 /// against it. A transition from below `Release` to it or later crosses the
@@ -91,6 +95,25 @@ module DependencySection =
         | OptionalDependencies -> "--save-optional"
         | PeerDependencies -> "--save-peer"
 
+module FoundationsEdit =
+    /// The key under which the frozen indy-init scaffold records a capability's
+    /// release-asset URL (Folio 0.3.0). Unlike other release-naming keys,
+    /// Conditor can prove its value for any version its embedded descriptor
+    /// lists in `releaseArtifacts`, so it moves with the version (WI-0055).
+    [<Literal>]
+    let ReleaseArtifactKey = "releaseArtifact"
+
+    /// One digest line for a foundations edit. The release-asset suffix is
+    /// present only on an edit that moves one, so every other plan's digest
+    /// is unchanged.
+    let digestLine (kind: string) (edit: FoundationsEdit) =
+        let artifact =
+            edit.ReleaseArtifact
+            |> Option.map (fun (source, target) -> $"|{ReleaseArtifactKey}:{source}->{target}")
+            |> Option.defaultValue ""
+
+        $"{kind}|{edit.Path}|{edit.Capability}|{edit.FromVersion}->{edit.ToVersion}|sha256:{edit.Sha256}{artifact}"
+
 module WebPackageTransition =
     [<Literal>]
     let DeclarationMode = "web-package-declaration"
@@ -130,8 +153,7 @@ module WebPackageTransition =
         // unchanged.
         let foundations =
             transition.Foundations
-            |> Option.map (fun edit ->
-                $"  foundations|{edit.Path}|{edit.Capability}|{edit.FromVersion}->{edit.ToVersion}|sha256:{edit.Sha256}")
+            |> Option.map (fun edit -> "  " + FoundationsEdit.digestLine "foundations" edit)
             |> Option.toList
 
         let optIn = if transition.OptIn then [ "  opt-in" ] else []
@@ -429,13 +451,22 @@ module WebPackageBinding =
     /// Conditor cannot prove its new value, so such a capability is refused.
     let private versionNeutralKeys = set [ "required"; "version"; "boundaryManifest" ]
 
-    let private capabilityPattern (capability: string) (version: string) =
+    /// One digest line for a foundations edit (see FoundationsEdit.digestLine).
+    let foundationsDigestLine kind edit = FoundationsEdit.digestLine kind edit
+
+    [<Literal>]
+    let private ReleaseArtifactKey = FoundationsEdit.ReleaseArtifactKey
+
+    let private capabilityValuePattern (capability: string) (key: string) (value: string) =
         Regex(
-            "(\"" + Regex.Escape capability + "\"\\s*:\\s*\\{[^{}]*?\"version\"\\s*:\\s*\")"
-            + Regex.Escape version
+            "(\"" + Regex.Escape capability + "\"\\s*:\\s*\\{[^{}]*?\"" + Regex.Escape key + "\"\\s*:\\s*\")"
+            + Regex.Escape value
             + "(\")",
             RegexOptions.CultureInvariant
         )
+
+    let private capabilityPattern (capability: string) (version: string) =
+        capabilityValuePattern capability "version" version
 
     let private capabilityVersionIn (text: string) (capability: string) =
         try
@@ -450,17 +481,56 @@ module WebPackageBinding =
     /// `text` with exactly one plain `version` value of `capability` moved
     /// from `fromVersion` to `toVersion`, or None when that edit is not a
     /// single, surgical replacement.
-    let private replaceCapabilityVersion (text: string) (capability: string) (fromVersion: string) (toVersion: string) =
-        match (capabilityPattern capability fromVersion).Matches text |> Seq.toList with
+    let private replaceCapabilityValue (text: string) (capability: string) (key: string) (fromValue: string) (toValue: string) =
+        match (capabilityValuePattern capability key fromValue).Matches text |> Seq.toList with
         | [ single ] ->
             Some(
                 text.Substring(0, single.Index)
                 + single.Groups[1].Value
-                + toVersion
+                + toValue
                 + single.Groups[2].Value
                 + text.Substring(single.Index + single.Length)
             )
         | _ -> None
+
+    let private replaceCapabilityVersion (text: string) (capability: string) (fromVersion: string) (toVersion: string) =
+        replaceCapabilityValue text capability "version" fromVersion toVersion
+
+    /// `text` with the capability's version and, when the edit carries one,
+    /// its release asset moved from source to target: both single, surgical
+    /// replacements, or None.
+    let private movedText (text: string) (capability: string) (fromVersion: string) (toVersion: string) (releaseArtifact: (string * string) option) =
+        replaceCapabilityVersion text capability fromVersion toVersion
+        |> Option.bind (fun moved ->
+            match releaseArtifact with
+            | None -> Some moved
+            | Some(source, target) -> replaceCapabilityValue moved capability ReleaseArtifactKey source target)
+
+    /// The descriptor-proven release-asset move of `capability` from
+    /// `fromVersion` to `toVersion`, given the URL the declaration records.
+    /// The recorded URL must be Conditor's own for the source version, and
+    /// the descriptor must name one for the target; anything else is refused.
+    let private releaseArtifactMove (capability: string) (fromVersion: string) (toVersion: string) (declared: string option) =
+        let artifacts =
+            Registry.tryFind capability
+            |> Option.map _.ReleaseArtifacts
+            |> Option.defaultValue Map.empty
+
+        match declared with
+        | None ->
+            Error $"capability '{capability}' declares {ReleaseArtifactKey} as something other than one URL; Conditor cannot prove its value for {toVersion}."
+        | Some recorded ->
+            match artifacts |> Map.tryFind fromVersion, artifacts |> Map.tryFind toVersion with
+            | None, _ ->
+                Error
+                    $"capability '{capability}' declares {ReleaseArtifactKey}, but Conditor's descriptor names no release asset for {fromVersion}; Conditor cannot prove its value for {toVersion}."
+            | Some source, _ when recorded <> source ->
+                Error
+                    $"capability '{capability}' declares {ReleaseArtifactKey} {recorded}, not Conditor's release asset for {fromVersion} ({source}); Conditor cannot prove its value for {toVersion}."
+            | Some _, None ->
+                Error
+                    $"capability '{capability}' declares {ReleaseArtifactKey}, but Conditor's descriptor names no release asset for {toVersion}; Conditor cannot prove its value."
+            | Some source, Some target -> Ok(source, target)
 
     /// The foundations edit that moves `capability` from `fromVersion` to
     /// `toVersion`, or None when the repository declares no such capability
@@ -496,20 +566,30 @@ module WebPackageBinding =
                     let foreign =
                         entry
                         |> Seq.map (fun pair -> pair.Key)
-                        |> Seq.filter (fun key -> not (versionNeutralKeys.Contains key))
+                        |> Seq.filter (fun key -> not (versionNeutralKeys.Contains key) && key <> ReleaseArtifactKey)
                         |> Seq.sort
                         |> Seq.toList
 
-                    if not foreign.IsEmpty then
+                    let releaseArtifact =
+                        if entry.ContainsKey ReleaseArtifactKey then
+                            releaseArtifactMove capability fromVersion toVersion (nodeString entry[ReleaseArtifactKey])
+                            |> Result.map Some
+                        else
+                            Ok None
+
+                    match foreign, releaseArtifact with
+                    | _ :: _, _ ->
                         let keys = String.concat ", " foreign
 
                         refuse
                             $"capability '{capability}' also declares {keys}, which name one release; Conditor cannot prove their values for {toVersion}."
-                    else
-                        match replaceCapabilityVersion text capability fromVersion toVersion with
+                    | [], Error detail -> refuse detail
+                    | [], Ok releaseArtifact ->
+                        match movedText text capability fromVersion toVersion releaseArtifact with
                         | Some updated ->
                             // The edit must change exactly the capability's
-                            // version and nothing else.
+                            // version (and its proven release asset) and
+                            // nothing else.
                             let expected = JsonNode.Parse text
 
                             match expected with
@@ -517,6 +597,9 @@ module WebPackageBinding =
                                 match nodeObject expectedRoot["capabilities"] |> Option.bind (fun caps -> nodeObject caps[capability]) with
                                 | Some expectedEntry ->
                                     expectedEntry["version"] <- JsonValue.Create toVersion
+
+                                    releaseArtifact
+                                    |> Option.iter (fun (_, target) -> expectedEntry[ReleaseArtifactKey] <- JsonValue.Create target)
 
                                     let actual = JsonNode.Parse updated
 
@@ -527,7 +610,8 @@ module WebPackageBinding =
                                                   Sha256 = sha256Bytes (File.ReadAllBytes path)
                                                   Capability = capability
                                                   FromVersion = fromVersion
-                                                  ToVersion = toVersion }
+                                                  ToVersion = toVersion
+                                                  ReleaseArtifact = releaseArtifact }
                                         )
                                     else
                                         refuse $"cannot be edited surgically for capability '{capability}'."
@@ -882,17 +966,31 @@ module WebPackageBinding =
     /// refused (CON-357).
     let applyFoundations (edit: FoundationsEdit) : Result<unit, string> =
         let text = File.ReadAllText edit.Path
+        let targetArtifact = edit.ReleaseArtifact |> Option.map (fun (_, target) -> target, target)
 
-        match replaceCapabilityVersion text edit.Capability edit.FromVersion edit.ToVersion with
-        | None when edit.FromVersion <> edit.ToVersion && (replaceCapabilityVersion text edit.Capability edit.ToVersion edit.ToVersion).IsSome ->
+        let atTarget (moved: string) =
+            match capabilityVersionIn moved edit.Capability with
+            | Some(entry, Some version) when version = edit.ToVersion ->
+                match edit.ReleaseArtifact with
+                | None -> true
+                | Some(_, target) -> nodeString entry[ReleaseArtifactKey] = Some target
+            | _ -> false
+
+        match movedText text edit.Capability edit.FromVersion edit.ToVersion edit.ReleaseArtifact with
+        | None when
+            edit.FromVersion <> edit.ToVersion
+            && (movedText text edit.Capability edit.ToVersion edit.ToVersion targetArtifact).IsSome
+            && atTarget text
+            ->
             Ok()
         | None -> Error $"{FoundationsPath} no longer declares capability '{edit.Capability}' at {edit.FromVersion} as one plain value."
         | Some updated ->
             File.WriteAllText(edit.Path, updated)
 
-            match capabilityVersionIn (File.ReadAllText edit.Path) edit.Capability with
-            | Some(_, Some version) when version = edit.ToVersion -> Ok()
-            | _ -> Error $"{FoundationsPath} does not declare capability '{edit.Capability}' at {edit.ToVersion} after the edit."
+            if atTarget (File.ReadAllText edit.Path) then
+                Ok()
+            else
+                Error $"{FoundationsPath} does not declare capability '{edit.Capability}' at {edit.ToVersion} after the edit."
 
     /// Apply every planned web-package transition through npm as one unit.
     /// Every Registry package artifact is fetched and digest-checked before

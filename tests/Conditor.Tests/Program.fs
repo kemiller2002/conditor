@@ -1243,6 +1243,7 @@ NugetFeedTests.run check
 NugetBindingTests.run check
 LibraryScaffoldTests.run check
 WebScaffoldTests.run check
+FolioFoundationsUpgradeTests.run check
 WebScaffoldTests.runLimenRouting check
 WebScaffoldTests.runRegistryDistribution check
 WebScaffoldTests.runKickoffSet127 check

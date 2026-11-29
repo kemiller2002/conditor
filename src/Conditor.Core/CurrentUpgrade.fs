@@ -700,8 +700,7 @@ module CurrentUpgrade =
             (foundationsEdits |> List.map (fun edit -> "foundations", edit))
             @ (pinRepairs |> List.map (fun edit -> "pin-repair", edit))
             |> List.sortBy (fun (_, edit) -> edit.Capability)
-            |> List.map (fun (kind, edit) ->
-                $"{kind}|{edit.Path}|{edit.Capability}|{edit.FromVersion}->{edit.ToVersion}|sha256:{edit.Sha256}")
+            |> List.map (fun (kind, edit) -> WebPackageBinding.foundationsDigestLine kind edit)
 
         let digestMaterial =
             String.concat "\n" (planLines @ optInLines @ feedLines @ bindingLines @ foundationsLines)
