@@ -1283,10 +1283,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "captured",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-10-27T05:51:36.434Z",
-      "updatedAt": "2026-10-27T05:51:36.434Z",
+      "updatedAt": "2026-11-29T09:01:57.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
