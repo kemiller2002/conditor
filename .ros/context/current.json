@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-11-26T00:32:22Z",
+  "updatedAt": "2026-11-29T09:08:33.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -3950,6 +3950,48 @@
         }
       },
       "completedAt": "2026-11-26T00:32:22Z"
+    },
+    {
+      "id": "WI-0085",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/ClaudeConfiguration.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/ClaudeConfigurationTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-29T09:08:33.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261129T090314406Z-5f3f62b9"
+      ],
+      "latestCheckpoint": {
+        "id": "4ce5bc567b083b526711459e",
+        "recordedAt": "2026-11-29T09:08:31.000Z",
+        "executionId": "EXE-20261129T090314406Z-5f3f62b9",
+        "repository": "conditor",
+        "branch": "claude/conditor-claude-config-distribution",
+        "commit": "e2576b564abb0ef79d2bc439d3695a4207a5c05f",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-claude-config-distribution",
+        "remoteCommit": "e2576b564abb0ef79d2bc439d3695a4207a5c05f",
+        "summary": "Claude defaults v1 distributed with additive settings merge; DF-CON-2026-A009; 1762 pass, 0 fail",
+        "nextAction": "Complete WI-0085 and open the draft PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-29T09:08:33.000Z",
+      "conclusion": "Governed repositories receive versioned Claude defaults; settings merge preserves local additions (DF-CON-2026-A009)"
     }
   ]
 }

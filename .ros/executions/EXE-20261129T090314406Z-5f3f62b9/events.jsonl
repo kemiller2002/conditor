@@ -1,0 +1,2 @@
+{"entry":"transition","transition":"execution.start","state":"active","origin":"work-transition","originReference":"work.begin","actor":"anthropic/claude-code","actorKind":"agent","at":"2026-11-29T09:03:14.828Z"}
+{"entry":"transition","transition":"work.complete","state":"completed","reason":null,"actor":"anthropic/claude-code","actorKind":"agent","candidate":"e2576b564abb0ef79d2bc439d3695a4207a5c05f","commits":"e2576b564abb0ef79d2bc439d3695a4207a5c05f","at":"2026-11-29T09:08:35.421Z"}
