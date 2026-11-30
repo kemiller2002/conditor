@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-11-29T09:08:33.0000000\u002B00:00",
+  "updatedAt": "2026-11-30T23:21:57Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -271,7 +271,7 @@
         },
         "remoteBranch": "chore/qualify-praxis-3.7.2-ve-1.0.1",
         "remoteCommit": "71f28237dfa85711adcb776d1e8b1bfdd6b7d0ea",
-        "summary": "Praxis 3.7.2 and VE 1.0.1 qualified; VE 1.0.0-\u003E1.0.1 upgrade --current transition implemented and tested; CI rehearsal added; PR #46 open",
+        "summary": "Praxis 3.7.2 and VE 1.0.1 qualified; VE 1.0.0->1.0.1 upgrade --current transition implemented and tested; CI rehearsal added; PR #46 open",
         "nextAction": "Wait for CI on PR #46 and merge when green",
         "verification": {
           "status": "verified",
@@ -474,7 +474,7 @@
         },
         "remoteBranch": "chore/ordo-1.5.0",
         "remoteCommit": "57635c368df0f4bf0b22c11264b3ea0772117348",
-        "summary": "Ordo 1.5.0 qualified (descriptor, integrity gate, tests, CI); conditor\u0027s own toolchain/.sde/conditor.json Ordo pins at 1.5.0; pushed chore/ordo-1.5.0",
+        "summary": "Ordo 1.5.0 qualified (descriptor, integrity gate, tests, CI); conditor's own toolchain/.sde/conditor.json Ordo pins at 1.5.0; pushed chore/ordo-1.5.0",
         "nextAction": "Open the PR, get CI green and merge; then run the consumer sweep with upgrade --current against echelon-current 1.2.0",
         "verification": {
           "status": "verified",
@@ -482,7 +482,7 @@
         }
       },
       "completedAt": "2026-10-08T07:06:34.639Z",
-      "conclusion": "Ordo 1.5.0 qualified through the integrity gate; conditor\u0027s own Ordo pins consistent at 1.5.0; 544 local checks pass"
+      "conclusion": "Ordo 1.5.0 qualified through the integrity gate; conditor's own Ordo pins consistent at 1.5.0; 544 local checks pass"
     },
     {
       "id": "WI-0012",
@@ -1298,7 +1298,7 @@
         },
         "remoteBranch": "fix/limen-routes-shape",
         "remoteCommit": "c514bcde8f92a95ad4654a1dd5a7f3bde74ee8ba",
-        "summary": "scaffolded inventory in Limen 0.9.0\u0027s exact shape with a schema-keys test; foundations CI pinned to praxis aa7c7ca6; WI-0029 captured for wiring Limen.Routing",
+        "summary": "scaffolded inventory in Limen 0.9.0's exact shape with a schema-keys test; foundations CI pinned to praxis aa7c7ca6; WI-0029 captured for wiring Limen.Routing",
         "nextAction": "Merge on green; release Conditor 0.7.1",
         "verification": {
           "status": "verified",
@@ -1388,7 +1388,7 @@
         },
         "remoteBranch": "feature/limen-routing-scaffold",
         "remoteCommit": "6a0fd70e8caf53a1867ea36aa9608838b0821a63",
-        "summary": "Limen 0.9.0 qualified and default; Limen.Routing scaffold when limen-fsharp \u003E= 0.9.0, verified end to end; CON-293 and README updated",
+        "summary": "Limen 0.9.0 qualified and default; Limen.Routing scaffold when limen-fsharp >= 0.9.0, verified end to end; CON-293 and README updated",
         "nextAction": "Merge on green; release with WI-0026",
         "verification": {
           "status": "verified",
@@ -2022,7 +2022,7 @@
         },
         "remoteBranch": "wi-0042-release-0.10.4",
         "remoteCommit": "7d5d52e0b1630d4c8612a29902299cd3734f0063",
-        "summary": "#98 merged at a90df25e (Praxis 3.12.0 qualified; CI sweep 1.17.0-\u003E1.22.0-\u003E1.23.0 ran the real 3.12.0); 0.10.4 requested at 7d5d52e0",
+        "summary": "#98 merged at a90df25e (Praxis 3.12.0 qualified; CI sweep 1.17.0->1.22.0->1.23.0 ran the real 3.12.0); 0.10.4 requested at 7d5d52e0",
         "nextAction": "Gate-merge the request, verify the 0.10.4 release, record it, then the 1.23.0 channel PR",
         "verification": {
           "status": "verified",
@@ -2303,7 +2303,7 @@
         },
         "remoteBranch": "claude/sd1-registry-distribution",
         "remoteCommit": "54254aa3e87e22960aa0ede79824f3a18c95d968",
-        "summary": "SD-1 fixed: scaffold npm pins come from each component\u0027s declared distribution (Registry authority web-package entry; descriptor releaseArtifacts without one). Regression tests 0db8419 fail 7 on base, pass after 54254aa; suite 1125/0; e2e bootstrap from source: init, npm install, npm ci, dotnet build/test, tsc, Playwright smoke, conditor verify all exit 0. Work was first done under a local WI-0049 that collided with upstream\u0027s WI-0049 and was discarded before integration.",
+        "summary": "SD-1 fixed: scaffold npm pins come from each component's declared distribution (Registry authority web-package entry; descriptor releaseArtifacts without one). Regression tests 0db8419 fail 7 on base, pass after 54254aa; suite 1125/0; e2e bootstrap from source: init, npm install, npm ci, dotnet build/test, tsc, Playwright smoke, conditor verify all exit 0. Work was first done under a local WI-0049 that collided with upstream's WI-0049 and was discarded before integration.",
         "nextAction": "Review draft PR; decide whether Forma 0.9.0 should be pinned to its GitHub release asset as the Registry declares (current behaviour) and whether the Registry should declare asset URLs explicitly.",
         "verification": {
           "status": "verified",
@@ -2444,7 +2444,7 @@
         },
         "remoteBranch": "claude/qualify-echelon-current-1.28.0",
         "remoteCommit": "00b2b76c73a36276554a12f353b63f6c9cc42ff6",
-        "summary": "Qualification of echelon-current 1.28.0 complete: CI green on 00b2b76 (20/20, including the 1.28.0 kickoff job, Chrona Praxis\u002BFolio move and the sweep); requests 0.10.12",
+        "summary": "Qualification of echelon-current 1.28.0 complete: CI green on 00b2b76 (20/20, including the 1.28.0 kickoff job, Chrona Praxis+Folio move and the sweep); requests 0.10.12",
         "nextAction": "Owner-approved merge releases Conditor 0.10.12; then Registry REG-RU-007 on echelon-registry#98",
         "verification": {
           "status": "verified",
@@ -2490,7 +2490,7 @@
         },
         "remoteBranch": "claude/wi-0054-indy-preset-kickoff-set",
         "remoteCommit": "dba48c4f4dd9d8133d9b3faa277547876aba2c4d",
-        "summary": "Preset and fixture moved to echelon-current 1.28.0; verified with released 0.10.12 init\u002Bverify",
+        "summary": "Preset and fixture moved to echelon-current 1.28.0; verified with released 0.10.12 init+verify",
         "nextAction": "CI on the PR, owner merge, release Conditor 0.10.13",
         "verification": {
           "status": "verified",
@@ -2498,7 +2498,7 @@
         }
       },
       "completedAt": "2026-10-27T05:55:54Z",
-      "conclusion": "Indy preset and echelon-current fixture on 1.28.0; released 0.10.12 init\u002Bverify pass with the changed preset; PR #112 CI green (ci run 40457761922)"
+      "conclusion": "Indy preset and echelon-current fixture on 1.28.0; released 0.10.12 init+verify pass with the changed preset; PR #112 CI green (ci run 40457761922)"
     },
     {
       "id": "WI-0056",
@@ -2644,7 +2644,7 @@
         },
         "remoteBranch": "claude/eii-e-test-environment",
         "remoteCommit": "4934ee5128f124aa411bcbf66942e151f8e0c860",
-        "summary": "Test-environment contract schema, conditor test-env preflight (pure core \u002B I/O shell), doctor aggregation, opt-in fsharp-limen-web contract, tests for seven failure classes with timings, docs and CON-368..375; all 1278 Conditor tests pass",
+        "summary": "Test-environment contract schema, conditor test-env preflight (pure core + I/O shell), doctor aggregation, opt-in fsharp-limen-web contract, tests for seven failure classes with timings, docs and CON-368..375; all 1278 Conditor tests pass",
         "nextAction": "Owner review of branch claude/eii-e-test-environment; a future rehearsal adopts the contract per docs/test-environment.md (not Rehearsal 5)",
         "verification": {
           "status": "verified",
@@ -2915,7 +2915,7 @@
         },
         "remoteBranch": "claude/close-wi-0063",
         "remoteCommit": "64b5f4456b28173ed5d48fc12ae33c50f4ad18e2",
-        "summary": "ci-policy check and tier-3 candidate-acceptance template merged in conditor#122 (merge 92412909b9a2b0578ab8a664048c461284a84afa; all 23 CI checks success incl. build-test, validate, native-cli-smoke) and released in Conditor v0.10.18 (tag at 2d6ae48ee5017379a866fd09df86ff325e0ba4e7; release run 40906236445 success, 8 native binaries \u002B checksums.txt \u002B echelon-release.json); v0.10.18 qualifies echelon-current 1.33.0, registered in echelon-registry#104 (7a2c27a3db7cab4337ea47536f3e1fc22d257f03)",
+        "summary": "ci-policy check and tier-3 candidate-acceptance template merged in conditor#122 (merge 92412909b9a2b0578ab8a664048c461284a84afa; all 23 CI checks success incl. build-test, validate, native-cli-smoke) and released in Conditor v0.10.18 (tag at 2d6ae48ee5017379a866fd09df86ff325e0ba4e7; release run 40906236445 success, 8 native binaries + checksums.txt + echelon-release.json); v0.10.18 qualifies echelon-current 1.33.0, registered in echelon-registry#104 (7a2c27a3db7cab4337ea47536f3e1fc22d257f03)",
         "nextAction": "Complete WI-0063 and commit the Praxis state",
         "verification": {
           "status": "verified",
@@ -3580,7 +3580,7 @@
         }
       },
       "completedAt": "2026-11-10T04:07:24.000Z",
-      "conclusion": "Documentation of existing behaviour: an established scaffold\u0027s seed files are never recreated (Scaffolding.plan; LibraryScaffoldTests \u0027no seed file is compared or recreated once established\u0027)"
+      "conclusion": "Documentation of existing behaviour: an established scaffold's seed files are never recreated (Scaffolding.plan; LibraryScaffoldTests 'no seed file is compared or recreated once established')"
     },
     {
       "id": "WI-0076",
@@ -3860,7 +3860,7 @@
         },
         "remoteBranch": "claude/vigila-implementation-jdeps1",
         "remoteCommit": "4d79233aa7cc35e043040ef1f5cb350ce463be33",
-        "summary": "conditor init \u002B conditor upgrade --current to echelon-current 1.42.0 committed and pushed; Conditor tests 1727 passed",
+        "summary": "conditor init + conditor upgrade --current to echelon-current 1.42.0 committed and pushed; Conditor tests 1727 passed",
         "nextAction": "complete WI-0082, open draft PR",
         "verification": {
           "status": "verified",
@@ -3942,7 +3942,7 @@
         },
         "remoteBranch": "claude/vigila-implementation-jdeps1",
         "remoteCommit": "cdbe213486a1f1e40aeb3b7b99ed6e1d87d9f816",
-        "summary": "Conditor 0.10.30 upgraded Conditor\u0027s own toolchain to echelon-current 1.43.0 (praxis 3.26.0) and re-locked the changed praxis descriptor; conditor status/verify pass; build 0 warnings, 1738 Conditor tests pass; praxis validate and registry check pass",
+        "summary": "Conditor 0.10.30 upgraded Conditor's own toolchain to echelon-current 1.43.0 (praxis 3.26.0) and re-locked the changed praxis descriptor; conditor status/verify pass; build 0 warnings, 1738 Conditor tests pass; praxis validate and registry check pass",
         "nextAction": "complete the work item and open a draft PR",
         "verification": {
           "status": "verified",
@@ -4033,7 +4033,51 @@
         }
       },
       "completedAt": "2026-11-29T09:01:57.000Z",
-      "conclusion": "upgrade --current moves the Folio 0.3.0 -\u003E 0.4.1 foundations capability with its descriptor-proven releaseArtifact (CON-377); unprovable keys are still refused"
+      "conclusion": "upgrade --current moves the Folio 0.3.0 -> 0.4.1 foundations capability with its descriptor-proven releaseArtifact (CON-377); unprovable keys are still refused"
+    },
+    {
+      "id": "WI-0086",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-11-30T23:21:57Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T232158697Z-9b99c1fc"
+      ]
+    },
+    {
+      "id": "WI-0087",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-11-30T23:21:57Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T232159193Z-02645686"
+      ]
+    },
+    {
+      "id": "WI-0088",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-11-30T23:21:57Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T232159595Z-155e8729"
+      ]
+    },
+    {
+      "id": "WI-0089",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-11-30T23:21:57Z",
+      "telemetryExecutionIds": [
+        "EXE-20261130T232200134Z-1e2047d5"
+      ]
     }
   ]
 }

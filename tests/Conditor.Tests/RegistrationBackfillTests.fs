@@ -210,3 +210,45 @@ let run (check: string -> bool -> unit) =
     let other = { profile with Components = profile.Components |> List.map (fun c -> if c.Id = "ordo" then { c with Version = "3.0.0" } else c) }
     let otherPlan = Engine.backfillPlan ctx probe other rid
     check "a version the shim does not report now is skipped, not registered" (otherPlan.Skipped |> List.exists (fun (id, why) -> id = "ordo" && why.Contains "does not report ordo 3.0.0"))
+
+/// WI-0089: `workstation apply` without --target-id used to register nothing
+/// (Praxis refuses an environment target with no ID) and still report the
+/// workstation ready. The verdict now tells the two apart.
+let runRegistrationVerdict (check: string -> bool -> unit) =
+    let rid = Platform.runtimeIdentifier ()
+    let home = temp "home"
+    let mirror = temp "mirror"
+    let log = Path.Combine(mirror, "praxis-calls.log")
+
+    let invalidAnswer =
+        """{"outcome":"invalid","code":"target-required","message":"an environment target needs a logical id"}"""
+
+    let registrar = Path.Combine(mirror, "registrar-praxis")
+    executable registrar (praxisScript "9.9.0" log invalidAnswer)
+    let strata = bundle mirror "strata" (tool "strata" "1.0.0")
+    let ordo = bundle mirror "ordo" (tool "ordo" "2.0.0")
+
+    let refusing =
+        profileFile mirror [ "strata", "1.0.0", fst strata, snd strata; "ordo", "2.0.0", fst ordo, snd ordo ]
+        |> resolve
+
+    let noTarget = { context home mirror (Some registrar) with TargetId = None }
+    let direct = Engine.register noTarget probe "register" refusing.Components.Head rid "praxis-shim"
+    check "a registration refused for want of a target is not registered" (not (Engine.registered direct.Outcome))
+    check "its reason names the missing --target-id" (direct.Reason.Contains "--target-id")
+
+    let verdict (outcome: string) =
+        Engine.registrationVerdict [ "x", { Outcome = outcome; Reason = "r" } ]
+
+    check "recorded registrations are a ready workstation" (verdict "recorded" = Engine.RegistrationVerdict.Registered)
+    check "no registrations at all are a ready workstation" (Engine.registrationVerdict [] = Engine.RegistrationVerdict.Registered)
+    check "no configured Praxis is not a failure, but is said" (verdict "unavailable" = Engine.RegistrationVerdict.NotPerformed [ "x" ])
+
+    for outcome in [ "invalid"; "refused"; "misconfigured" ] do
+        check $"a {outcome} registration is a failure, never ready" (match verdict outcome with Engine.RegistrationVerdict.Failed _ -> true | _ -> false)
+
+    let installed = install noTarget refusing
+    check "an install whose registrations Praxis refuses is judged failed"
+        (match Engine.registrationVerdict installed.Registrations with
+         | Engine.RegistrationVerdict.Failed failed -> failed |> List.exists (fun (id, _) -> id = "strata")
+         | _ -> false)

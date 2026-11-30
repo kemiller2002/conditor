@@ -145,6 +145,25 @@ praxis installation register --system <id> --version <v> --target-kind environme
 
 Each component is registered separately against the same target.
 
+An environment target needs a logical ID, so pass `--target-id ID` (or set
+`environment.id` in Praxis's configuration). Without one Praxis answers
+`invalid`, and Conditor adds the missing `--target-id` to the reason.
+
+### What `apply` reports
+
+`workstation apply` never prints "Workstation ready." over a registration that
+failed:
+
+- every attempted registration is in the inventory, or none was needed:
+  `Workstation ready.`, exit 0;
+- no Praxis is configured (`unavailable`): the install stands, and
+  `Workstation ready. Installations were not registered for ...` says what was
+  not done, exit 0;
+- Praxis was configured and answered `invalid`, `refused` or `misconfigured`:
+  each failure is printed as `REGISTRATION FAILED <id>: <outcome> (<reason>)`,
+  the workstation is reported **not** ready and the exit code is 4. The tools
+  stay installed; repair the cause and run `conditor workstation register`.
+
 ### Which Praxis registers (CON-365, DF-CON-2026-A006)
 
 1. `--praxis PATH` or `CONDITOR_PRAXIS`, when given, always wins.

@@ -150,6 +150,16 @@ module Scaffolding =
             | Some candidate, Some floor -> candidate >= floor
             | _ -> false)
 
+    /// The FSharp.Core the web scaffold pins for every project it creates,
+    /// through the F# SDK's own `FSharpCoreImplicitPackageVersion` (an explicit
+    /// PackageReference would duplicate the implicit one: NU1504).
+    /// Aegis 2.0.2 depends on FSharp.Core >= 10.1.400, while the implicit
+    /// FSharp.Core of an older .NET 10 SDK feature band (10.0.1xx) is lower;
+    /// restore then fails with NU1605 (a package downgrade, an error under
+    /// TreatWarningsAsErrors). Chrona and Aevor pin the same version centrally.
+    [<Literal>]
+    let FSharpCoreVersion = "10.1.400"
+
     let private projectFile projectName manifest =
         let packageReferences =
             resolvedBindings manifest
@@ -1457,8 +1467,18 @@ let ``the Aegis configuration validates at startup`` () =
 
         $"<!doctype html>\n<html lang=\"en\"{htmlAttributes}>\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <link rel=\"stylesheet\" href=\"../../node_modules/@echelon-foundry/design-system/dist/all.css\">\n{themeStylesheets}  <title>Application</title>\n</head>\n<body>\n  <main>\n    <{tag}><button type=\"button\">Ready</button></{tag}>\n  </main>\n</body>\n</html>\n"
 
-    let private webPrintPage =
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"../../node_modules/@echelon-foundry/print-components/src/styles/print.css\">\n  <script type=\"module\" src=\"../../node_modules/@echelon-foundry/print-components/src/components/register.js\"></script>\n  <title>Printable document</title>\n</head>\n<body>\n  <ef-print-document><main><h1>Printable document</h1></main></ef-print-document>\n</body>\n</html>\n"
+    /// Whether the project declares Folio, the package the print page loads.
+    let private declaresFolio (manifest: ProjectManifest) =
+        (requestedComponent "folio" manifest).IsSome
+
+    /// The printable page, in the element namespace of the declared Forma
+    /// release (`forma-` from 1.0.0, `ef-` before it). Emitted only when Folio
+    /// is declared: without it the page references files that are not
+    /// installed and the scaffold's own browser smoke test fails on them.
+    let private webPrintPage (manifest: ProjectManifest) =
+        let tag = (pagePresentation manifest).Namespace + "-print-document"
+
+        $"<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <link rel=\"stylesheet\" href=\"../../node_modules/@echelon-foundry/print-components/src/styles/print.css\">\n  <script type=\"module\" src=\"../../node_modules/@echelon-foundry/print-components/src/components/register.js\"></script>\n  <title>Printable document</title>\n</head>\n<body>\n  <{tag}><main><h1>Printable document</h1></main></{tag}>\n</body>\n</html>\n"
 
     let private webPlaywrightConfig =
         """// Real-browser checks for the application pages.
@@ -1579,12 +1599,12 @@ export default defineConfig({
 });
 """
 
-    let private webSmokeSpec =
+    let private webSmokeSpecTemplate =
         """// Scaffold smoke suite: every page loads every resource it references and
 // raises no script error. Extend it with the application's real journeys.
 import { expect, test } from "@playwright/test";
 
-const pages = ["src/kernel/index.html", "src/kernel/print.html"];
+const pages = [@@PAGES@@];
 
 for (const path of pages) {
   test(`${path} loads every resource it references`, async ({ page }) => {
@@ -1607,6 +1627,14 @@ test("the application page renders its first control", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Ready" })).toBeVisible();
 });
 """
+
+    /// The pages the smoke suite loads: the application page, and the print
+    /// page when the project declares Folio (the only case it is emitted).
+    let private webSmokeSpec (printPage: bool) =
+        let pages =
+            if printPage then "\"src/kernel/index.html\", \"src/kernel/print.html\"" else "\"src/kernel/index.html\""
+
+        webSmokeSpecTemplate.Replace("@@PAGES@@", pages)
 
     /// Installs from the lockfile when one is committed. A fresh scaffold has
     /// none until the first `npm install`; the step then says so loudly.
@@ -2095,8 +2123,11 @@ same change.
                   "playwright.config.js", webContractPlaywrightConfig ]
             | _ -> [ "playwright.config.js", webPlaywrightConfig ]
 
+        let printPage =
+            if declaresFolio manifest then [ "src/kernel/print.html", webPrintPage manifest ] else []
+
         [ "Directory.Build.props",
-          "<Project>\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <LangVersion>latest</LangVersion>\n    <Nullable>enable</Nullable>\n    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>\n    <Deterministic>true</Deterministic>\n  </PropertyGroup>\n</Project>\n"
+          "<Project>\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <LangVersion>latest</LangVersion>\n    <Nullable>enable</Nullable>\n    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>\n    <Deterministic>true</Deterministic>\n    <FSharpCoreImplicitPackageVersion>" + FSharpCoreVersion + "</FSharpCoreImplicitPackageVersion>\n  </PropertyGroup>\n</Project>\n"
           "App.slnx", webSolution
           "src/engine/App.Engine.fsproj", projectFile projectName manifest
           "src/engine/Operational.fs", operationalFile projectName
@@ -2115,9 +2146,9 @@ same change.
           "limen.config.json", webLimenConfig
           "src/kernel/bootstrap.ts", kernelBootstrap limen
           "src/kernel/index.html", webIndexPage manifest
-          "src/kernel/print.html", webPrintPage
+          yield! printPage
           yield! playwrightFiles
-          "tests/browser/smoke.spec.js", webSmokeSpec
+          "tests/browser/smoke.spec.js", webSmokeSpec (declaresFolio manifest)
           ".github/workflows/build-and-test.yml", render webBuildWorkflow
           ".github/workflows/candidate-acceptance.yml", render candidateAcceptanceWorkflow
           ".github/workflows/echelon-foundations.yml", render foundationsWorkflow

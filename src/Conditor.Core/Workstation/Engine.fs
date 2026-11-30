@@ -687,6 +687,30 @@ module Engine =
     /// Outcomes that mean the installation is in the inventory.
     let registered (outcome: string) = List.contains outcome [ "recorded"; "replayed"; "unchanged"; "submitted" ]
 
+    /// What the registrations of an apply say about the workstation.
+    [<RequireQualifiedAccess>]
+    type RegistrationVerdict =
+        /// Every attempted registration is in the inventory (or none was needed).
+        | Registered
+        /// No Praxis was configured for some components, so they were not
+        /// registered. Configuration, not a failure: the install stands.
+        | NotPerformed of components: string list
+        /// Praxis was configured and registration was refused, invalid or
+        /// misconfigured for these components. The workstation must not
+        /// report "ready" over this.
+        | Failed of (string * Registration) list
+
+    /// Judge an apply's registrations. Registration failure is never hidden
+    /// behind a ready workstation: only `unavailable` (no registrar
+    /// configured) is a configuration gap rather than a failure.
+    let registrationVerdict (registrations: (string * Registration) list) =
+        match registrations |> List.filter (fun (_, r) -> not (registered r.Outcome) && r.Outcome <> "unavailable") with
+        | [] ->
+            match registrations |> List.filter (fun (_, r) -> r.Outcome = "unavailable") with
+            | [] -> RegistrationVerdict.Registered
+            | missing -> RegistrationVerdict.NotPerformed(missing |> List.map fst)
+        | failed -> RegistrationVerdict.Failed failed
+
     /// Where the Praxis that registers installations comes from
     /// (DF-CON-2026-A006).
     [<RequireQualifiedAccess>]
@@ -831,7 +855,14 @@ module Engine =
                 @ (asset |> Option.map (fun a -> [ "--artifact"; a.Name; "--digest"; "sha256:" + a.Sha256 ]) |> Option.defaultValue [])
                 @ [ "--evidence"; $"receipt=conditor-workstation-ledger#{stepId}"; "--json" ]
 
-            interpretRegistration praxis (probe praxis args)
+            let registration = interpretRegistration praxis (probe praxis args)
+
+            // Praxis requires a logical ID for an environment target. Say what
+            // is missing instead of leaving only its generic refusal.
+            if ctx.TargetId.IsNone && not (registered registration.Outcome) && registration.Outcome <> "unavailable" then
+                { registration with Reason = registration.Reason + " (no --target-id was given; an environment target needs one)" }
+            else
+                registration
 
     let private recordRegistration (ctx: WorkstationContext) (fields: (string * string) list) (r: Registration) =
         Ledger.append ctx (fields @ [ "outcome", r.Outcome; "detail", r.Reason ])

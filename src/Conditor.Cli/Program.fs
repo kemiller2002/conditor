@@ -1209,8 +1209,20 @@ let private runWorkstation (args: string array) =
                     result.RolledBack |> List.iter (fun (s, o) -> Console.Error.WriteLine $"  rolled back {s}: {o}")
                     4
                 | None ->
-                    Console.WriteLine "Workstation ready."
-                    0
+                    match Engine.registrationVerdict result.Registrations with
+                    | Engine.RegistrationVerdict.Registered ->
+                        Console.WriteLine "Workstation ready."
+                        0
+                    | Engine.RegistrationVerdict.NotPerformed components ->
+                        let names = String.concat ", " components
+                        Console.WriteLine $"Workstation ready. Installations were not registered for {names}: no Praxis is configured (see the reasons above)."
+                        0
+                    | Engine.RegistrationVerdict.Failed failed ->
+                        for (id, r) in failed do
+                            Console.Error.WriteLine $"  REGISTRATION FAILED {id}: {r.Outcome} ({r.Reason})"
+
+                        Console.Error.WriteLine "Tools are installed, but their registration failed, so the workstation is NOT ready. Fix the reason above and run `conditor workstation register`."
+                        4
     | Some "register" ->
         // Backfill registrations for installs Conditor already performed
         // (conditor#95, CON-366, DF-CON-2026-A006): planned and authorized

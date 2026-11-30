@@ -92,3 +92,7 @@
 | WI-0083 | Qualify Praxis 3.26.0 and echelon-current 1.43.0 (Arca 0.7.1); request Conditor 0.10.30 | complete |  | medium |
 | WI-0084 | Upgrade Conditor's own toolchain to echelon-current 1.43.0 (Praxis 3.25.0 -> 3.26.0) and re-lock for the 0.10.30 praxis descriptor | complete |  | medium |
 | WI-0085 | Distribute versioned Claude Code defaults to governed repositories: thin CLAUDE.md where none exists, and .claude/settings.json (model sonnet, secret and generated-output read denies) merged without removing local entries (Praxis issue #316) | complete |  | medium |
+| WI-0086 | Web scaffold: pin FSharp.Core 10.1.400 so restore does not fail NU1605 with Aegis 2.0.2 | ready |  | medium |
+| WI-0087 | Web scaffold: emit print.html only when Folio is declared, with forma- names | ready |  | medium |
+| WI-0088 | Claude defaults v1 absent from the shipped release: release 0.10.31 carrying conditor#148 | ready |  | medium |
+| WI-0089 | workstation apply: report registration failure honestly instead of Workstation ready | ready |  | medium |
