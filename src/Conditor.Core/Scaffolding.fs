@@ -2247,9 +2247,13 @@ same change.
                         // that cannot be merged is refused before any mutation.
                         let existing = if File.Exists fullPath then Some(File.ReadAllText fullPath) else None
 
+                        // Planned only when the merge would change the file, so a
+                        // repository already at the defaults is at its declared state
+                        // (upgrade's established-scaffold check, repair, re-runs).
                         match ManagedJson.ensure relativePath existing content with
                         | Error error -> errors.Add error
-                        | Ok _ -> changes.Add(relativePath, content)
+                        | Ok None -> ()
+                        | Ok(Some _) -> changes.Add(relativePath, content)
                     | Some fullPath when relativePath = ClaudeDefaults.EntryPointPath ->
                         // A thin entry point, written only where none exists; an
                         // existing CLAUDE.md is the repository's own.

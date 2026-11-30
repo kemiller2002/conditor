@@ -177,7 +177,16 @@ let run (check: string -> bool -> unit) =
 
             match scaffold target with
             | Error errors -> check $"a second install succeeds: {joined errors}" false
-            | Ok() -> check "a second install is idempotent: no file changes" (snapshot target = before))
+            | Ok() -> check "a second install is idempotent: no file changes" (snapshot target = before)
+
+            // A repository at the defaults is at its declared state: upgrade's
+            // established-scaffold check sees no pending settings change.
+            match Manifest.parseText libraryManifest |> Result.bind (Planner.scaffoldPlan target) with
+            | Error errors -> check $"plans the installed scaffold: {joined errors}" false
+            | Ok changes ->
+                check
+                    "an installed repository plans no Claude settings change"
+                    (changes |> List.forall (fun (path, _) -> path <> ClaudeDefaults.SettingsPath)))
 
     // A repository with its own CLAUDE.md and settings.
     withTarget (fun target ->
