@@ -63,6 +63,11 @@ module Installer =
         match safePath target relativePath with
         | None ->
             Error $"Scaffold path escapes the target repository: {relativePath}"
+        | Some fullPath when relativePath = ClaudeDefaults.EntryPointPath && File.Exists fullPath ->
+            // The thin Claude entry point is written only where none exists at
+            // execution time. An earlier action (for example `praxis init`) or the
+            // repository itself may already own one; it is kept, never an error.
+            Ok()
         | Some fullPath ->
             if File.Exists fullPath then
                 let existing = File.ReadAllText fullPath

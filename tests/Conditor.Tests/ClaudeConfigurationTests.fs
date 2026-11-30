@@ -212,6 +212,29 @@ let run (check: string -> bool -> unit) =
             | Error errors -> check $"re-running over merged settings succeeds: {joined errors}" false
             | Ok() -> check "re-running over merged settings is idempotent" (snapshot target = before))
 
+    // An earlier action (for example `praxis init`) writes CLAUDE.md after
+    // planning: the entry point is kept, never an error (empty-repository smoke).
+    withTarget (fun target ->
+        match planFor target with
+        | Error errors -> check $"plans before CLAUDE.md exists: {joined errors}" false
+        | Ok plan ->
+            let written = "# Claude Code entry point\n\nRead and follow AGENTS.md.\n"
+            File.WriteAllText(entryPath target, written)
+
+            let files =
+                { plan with
+                    Operation = Verify
+                    Actions = plan.Actions |> List.filter (fun action -> action.Kind = ScaffoldFile) }
+
+            let refuse _ _ =
+                { ExitCode = 1
+                  StandardOutput = ""
+                  StandardError = "no process may run in this test" }
+
+            match Installer.executeWithSignalsUsing refuse target "conditor.json" files with
+            | Error errors -> check $"a CLAUDE.md written after planning does not stop the install: {joined errors}" false
+            | Ok _ -> check "a CLAUDE.md written after planning is kept as it is" (File.ReadAllText(entryPath target) = written))
+
     // A settings file Conditor cannot merge is refused at plan time.
     withTarget (fun target ->
         Directory.CreateDirectory(Path.Combine(target, ".claude")) |> ignore
