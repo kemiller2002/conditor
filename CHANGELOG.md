@@ -26,5 +26,5 @@ Fixes found bootstrapping a new application (Aevor) with 0.10.30 and the
 - **`workstation apply` reports registration failure.** A registration Praxis
   refuses no longer ends in
   "Workstation ready."; it prints `REGISTRATION FAILED`, says the workstation is
-  not ready and exits 4. A missing Praxis (`unavailable`) stays non-fatal, and
+  not ready and exits 4. A missing or unusable Praxis (`unavailable`, `misconfigured`) stays non-fatal, and
   is now stated. Without `--target-id`, registration now uses the default environment target `workstation` instead of being refused. (WI-0089)

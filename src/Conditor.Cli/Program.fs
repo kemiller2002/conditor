@@ -1215,7 +1215,7 @@ let private runWorkstation (args: string array) =
                         0
                     | Engine.RegistrationVerdict.NotPerformed components ->
                         let names = String.concat ", " components
-                        Console.WriteLine $"Workstation ready. Installations were not registered for {names}: no Praxis is configured (see the reasons above)."
+                        Console.WriteLine $"Workstation ready. Installations were not registered for {names}: no usable Praxis (see the reasons above)."
                         0
                     | Engine.RegistrationVerdict.Failed failed ->
                         for (id, r) in failed do

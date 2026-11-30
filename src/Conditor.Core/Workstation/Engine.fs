@@ -692,21 +692,25 @@ module Engine =
     type RegistrationVerdict =
         /// Every attempted registration is in the inventory (or none was needed).
         | Registered
-        /// No Praxis was configured for some components, so they were not
-        /// registered. Configuration, not a failure: the install stands.
+        /// Praxis was missing (`unavailable`) or could not produce an
+        /// installation result (`misconfigured`, e.g. a frozen older Praxis
+        /// with no `installation` command), so these were not registered. The
+        /// install stands (DF-CON-2026-A006).
         | NotPerformed of components: string list
-        /// Praxis was configured and registration was refused, invalid or
-        /// misconfigured for these components. The workstation must not
-        /// report "ready" over this.
+        /// Praxis understood the request and answered `invalid` or `refused`
+        /// for these components. The workstation must not report "ready".
         | Failed of (string * Registration) list
 
     /// Judge an apply's registrations. Registration failure is never hidden
-    /// behind a ready workstation: only `unavailable` (no registrar
-    /// configured) is a configuration gap rather than a failure.
+    /// behind a ready workstation. `unavailable` and `misconfigured` (no usable
+    /// registrar) are non-fatal by DF-CON-2026-A006 and are reported as not
+    /// performed; Praxis's own `invalid`/`refused` are failures.
     let registrationVerdict (registrations: (string * Registration) list) =
-        match registrations |> List.filter (fun (_, r) -> not (registered r.Outcome) && r.Outcome <> "unavailable") with
+        let notPerformed (r: Registration) = r.Outcome = "unavailable" || r.Outcome = "misconfigured"
+
+        match registrations |> List.filter (fun (_, r) -> not (registered r.Outcome) && not (notPerformed r)) with
         | [] ->
-            match registrations |> List.filter (fun (_, r) -> r.Outcome = "unavailable") with
+            match registrations |> List.filter (fun (_, r) -> notPerformed r) with
             | [] -> RegistrationVerdict.Registered
             | missing -> RegistrationVerdict.NotPerformed(missing |> List.map fst)
         | failed -> RegistrationVerdict.Failed failed

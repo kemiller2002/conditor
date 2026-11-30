@@ -243,7 +243,9 @@ let runRegistrationVerdict (check: string -> bool -> unit) =
     check "no registrations at all are a ready workstation" (Engine.registrationVerdict [] = Engine.RegistrationVerdict.Registered)
     check "no configured Praxis is not a failure, but is said" (verdict "unavailable" = Engine.RegistrationVerdict.NotPerformed [ "x" ])
 
-    for outcome in [ "invalid"; "refused"; "misconfigured" ] do
+    check "a Praxis that cannot register (misconfigured) is not performed, not failed" (verdict "misconfigured" = Engine.RegistrationVerdict.NotPerformed [ "x" ])
+
+    for outcome in [ "invalid"; "refused" ] do
         check $"a {outcome} registration is a failure, never ready" (match verdict outcome with Engine.RegistrationVerdict.Failed _ -> true | _ -> false)
 
     let installed = install noTarget refusing
