@@ -2020,6 +2020,8 @@ same change.
     /// and repository deletion stay denied.
     let private webClaudeSettings =
         """{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "sonnet",
   "permissions": {
     "allow": [
       "Bash(git *)",
@@ -2042,7 +2044,16 @@ same change.
       "Bash(git push --force-with-lease *)",
       "Bash(gh repo delete *)",
       "Bash(gh api --method DELETE *)",
-      "Bash(gh api -X DELETE *)"
+      "Bash(gh api -X DELETE *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/bin/**)",
+      "Read(./**/obj/**)",
+      "Read(./**/*.min.js)",
+      "Read(./**/*.min.css)"
     ]
   },
   "autoMode": {
@@ -2113,7 +2124,7 @@ same change.
           ".github/workflows/deploy-pages.yml", render webDeployWorkflow
           BranchProtection.RelativePath, BranchProtection.render webBranchProtection
           "DEPLOYMENT.md", webDeploymentGuide
-          ".claude/settings.json", webClaudeSettings
+          ClaudeDefaults.SettingsPath, webClaudeSettings
           ".gitignore", webIgnores ]
         @ ordoBaselineFiles webBaselineLocations manifest
 
@@ -2137,11 +2148,14 @@ same change.
         | "fsharp-nuget-library", _ ->
             libraryFiles projectName manifest
             |> Result.map (fun files ->
+                let withSettings = files @ [ ClaudeDefaults.SettingsPath, ClaudeDefaults.settings ]
+
                 match agentEntryFile manifest with
-                | Some agentFile -> agentFile :: files
-                | None -> files)
+                | Some agentFile -> agentFile :: withSettings
+                | None -> withSettings)
         | unknown, _ ->
             Error [ $"Unsupported scaffold kind '{unknown}'." ]
+        |> Result.map (fun files -> files @ [ ClaudeDefaults.EntryPointPath, ClaudeDefaults.entryPoint ])
 
     let private safeFullPath target relativePath =
         let root = Path.GetFullPath target
@@ -2226,6 +2240,25 @@ same change.
                         // These are shared integration surfaces. The installer owns only
                         // bounded Conditor regions and resolves current file contents at execution time.
                         changes.Add(relativePath, content)
+                    | Some fullPath when relativePath = ClaudeDefaults.SettingsPath ->
+                        // A shared integration surface in JSON: the installer merges
+                        // Conditor's defaults into the current file at execution time,
+                        // keeping every repository key and entry (DF-CON-2026-A009). A file
+                        // that cannot be merged is refused before any mutation.
+                        let existing = if File.Exists fullPath then Some(File.ReadAllText fullPath) else None
+
+                        // Planned only when the merge would change the file, so a
+                        // repository already at the defaults is at its declared state
+                        // (upgrade's established-scaffold check, repair, re-runs).
+                        match ManagedJson.ensure relativePath existing content with
+                        | Error error -> errors.Add error
+                        | Ok None -> ()
+                        | Ok(Some _) -> changes.Add(relativePath, content)
+                    | Some fullPath when relativePath = ClaudeDefaults.EntryPointPath ->
+                        // A thin entry point, written only where none exists; an
+                        // existing CLAUDE.md is the repository's own.
+                        if not (File.Exists fullPath) then
+                            changes.Add(relativePath, content)
                     | Some _ when established -> ()
                     | Some fullPath ->
                         if File.Exists fullPath then

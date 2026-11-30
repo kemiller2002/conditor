@@ -154,7 +154,7 @@ withTarget
                         check $"scaffold plan succeeds: {details}" false
                     | Ok plan ->
                         check "scaffold application bindings resolve" (plan.Components.Length = 4)
-                        check "scaffold plans foundation-ready project files" (plan.Actions |> List.filter (fun action -> action.Kind = ScaffoldFile) |> List.length = 29)
+                        check "scaffold plans foundation-ready project files" (plan.Actions |> List.filter (fun action -> action.Kind = ScaffoldFile) |> List.length = 30)
                         check "scaffold does not execute a package-manager Limen lifecycle" (plan.Actions |> List.exists (fun action -> action.ComponentId = "limen" && action.Kind = VerifyLifecycle) |> not)
 
                         let packageJson =
@@ -1243,6 +1243,7 @@ NugetFeedTests.run check
 NugetBindingTests.run check
 LibraryScaffoldTests.run check
 WebScaffoldTests.run check
+ClaudeConfigurationTests.run check
 FolioFoundationsUpgradeTests.run check
 WebScaffoldTests.runLimenRouting check
 WebScaffoldTests.runRegistryDistribution check

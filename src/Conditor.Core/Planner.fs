@@ -532,6 +532,8 @@ module Planner =
                             EnsureManagedRegion(relativePath, "ordo-baseline", fileContent)
                         | ".gitignore" ->
                             EnsureManagedRegion(relativePath, "build-outputs", fileContent)
+                        | ClaudeDefaults.SettingsPath ->
+                            EnsureManagedRegion(relativePath, $"claude-defaults-v{ClaudeDefaults.Version}", fileContent)
                         | _ ->
                             EnsureFile(relativePath, fileContent)
 

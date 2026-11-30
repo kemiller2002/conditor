@@ -362,5 +362,49 @@
     "title": "Conditor qualifies the Forma 1.x line and the optional Echelon theme, discloses the Forma 1.0 boundary, and leaves existing projects to migrate gradually",
     "updated": "2026-11-09",
     "version": "1.0.0"
+  },
+  {
+    "confidence": "high",
+    "created": "2026-11-29",
+    "decision_type": "architecture",
+    "id": "DF-CON-2026-A009",
+    "owners": [
+      "conditor"
+    ],
+    "path": "research/decisions/DF-CON-2026-A009--claude-code-defaults-additive-json-merge.md",
+    "provenance": {
+      "contributions": {
+        "EXE-20261129T090314406Z-5f3f62b9": {
+          "actor": {
+            "id": "anthropic/claude-code",
+            "kind": "agent",
+            "model": "unknown",
+            "provider": "anthropic",
+            "runtime": "claude-code"
+          },
+          "at": "2026-11-29T09:08:17.000Z",
+          "operations": [
+            "created"
+          ],
+          "reason": "Record the Claude Code defaults distribution and additive settings merge (Praxis #316)"
+        }
+      }
+    },
+    "related_documents": [
+      "docs/claude-code-defaults.md",
+      "requirements/CONDITOR-REQUIREMENTS.md"
+    ],
+    "research_area": "scaffolding",
+    "status": "accepted",
+    "tags": [
+      "decision",
+      "scaffolding",
+      "claude-code",
+      "managed-files",
+      "praxis-316"
+    ],
+    "title": "Conditor distributes versioned Claude Code defaults through its managed-region mechanism, merging settings additively so local additions are never removed",
+    "updated": "2026-11-29",
+    "version": "1.0.0"
   }
 ]
