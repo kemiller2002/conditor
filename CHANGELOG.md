@@ -28,3 +28,9 @@ Fixes found bootstrapping a new application (Aevor) with 0.10.30 and the
   "Workstation ready."; it prints `REGISTRATION FAILED`, says the workstation is
   not ready and exits 4. A missing or unusable Praxis (`unavailable`, `misconfigured`) stays non-fatal, and
   is now stated. Without `--target-id`, registration now uses the default environment target `workstation` instead of being refused. (WI-0089)
+- **Downloads retry transient failures.** Workstation, offline-bundle, npm and
+  NuGet release-asset downloads retry 5xx, 408, 429, 618 (`jwt:expired`) and
+  network errors with exponential backoff (4 attempts, 1 s base;
+  `CONDITOR_DOWNLOAD_ATTEMPTS`, `CONDITOR_DOWNLOAD_BACKOFF_MS`). Checksum and
+  receipt verification are unchanged and an integrity mismatch is never
+  retried. The final error names the URL and the attempts. (WI-0090)

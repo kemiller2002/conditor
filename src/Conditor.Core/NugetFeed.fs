@@ -425,7 +425,7 @@ module NugetFeed =
             | None ->
                 try
                     use client = new HttpClient()
-                    Ok(client.GetByteArrayAsync(package.DownloadUrl).GetAwaiter().GetResult())
+                    Ok(HttpRetry.getBytes client package.DownloadUrl)
                 with ex ->
                     Error $"Unable to download {package.DownloadUrl}: {ex.Message}"
 

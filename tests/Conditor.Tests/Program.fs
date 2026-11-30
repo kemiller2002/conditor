@@ -1221,6 +1221,7 @@ withTarget
 
 WorkstationTests.run check
 WorkstationSelectionTests.run check
+HttpRetryTests.run check
 RegistrationBackfillTests.run check
 RegistrationBackfillTests.runRegistrationVerdict check
 RegistrationBackfillTests.runDefaultTarget check

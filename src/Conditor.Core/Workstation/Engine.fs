@@ -561,10 +561,7 @@ module Engine =
             invalidOp $"Offline workstation mode refused network fallback for {assetName}. Expected the artifact in --artifact-mirror."
         | None ->
             use client = new HttpClient()
-            use response = client.GetAsync(url).GetAwaiter().GetResult()
-            response.EnsureSuccessStatusCode() |> ignore
-            use output = File.Create temp
-            response.Content.CopyToAsync(output).GetAwaiter().GetResult()
+            HttpRetry.download client url temp
 
         File.Move(temp, destination, true)
 
