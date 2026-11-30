@@ -880,7 +880,7 @@ module WebPackageBinding =
         | None ->
             try
                 use client = new HttpClient()
-                Ok(client.GetByteArrayAsync(release.DownloadUrl).GetAwaiter().GetResult())
+                Ok(HttpRetry.getBytes client release.DownloadUrl)
             with ex ->
                 Error $"Unable to download {release.DownloadUrl}: {ex.Message}"
 

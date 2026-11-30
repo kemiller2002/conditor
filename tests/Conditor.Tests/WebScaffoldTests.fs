@@ -2286,3 +2286,61 @@ let runTestEnvironmentOptIn (check: string -> bool -> unit) (validateContract: s
                 let listed = String.concat ", " otherFiles
                 check $"no other scaffold file writes the test port ({listed})" otherFiles.IsEmpty
             | _ -> check "the opted-in scaffold emits the contract and the Playwright config" false)
+
+/// Scaffold defects found bootstrapping a new application (WI-0086, WI-0087):
+/// every project pins the FSharp.Core Aegis 2.0.2 needs, and the print page
+/// exists only when Folio is declared, in the declared Forma's namespace.
+let runScaffoldDefects (check: string -> bool -> unit) =
+    let manifestWith (forma: string) (folio: bool) =
+        let folioEntry = if folio then ",{\"id\":\"folio\",\"version\":\"0.3.0\"}" else ""
+
+        let head = """{"schemaVersion":1,"name":"Aevor","components":[{"id":"praxis","version":"3.7.2"},{"id":"ordo","version":"1.5.0"},{"id":"percepta","version":"0.1.0"},{"id":"aegis","version":"1.0.0"},{"id":"limen","version":"0.7.1"},{"id":"forma","version":"FORMA"}"""
+        let tail = """],"requirements":[],"execution":{"enabled":false},"scaffold":{"kind":"fsharp-limen-web","name":"Aevor"}}"""
+        head.Replace("FORMA", forma) + folioEntry + tail
+
+    let scaffoldOf json =
+        withTarget (fun target ->
+            match planFor target json with
+            | Ok plan -> Ok(scaffoldFiles plan)
+            | Error errors -> Error(joined errors))
+
+    // WI-0086: NU1605 on a .NET 10 SDK older than the FSharp.Core Aegis needs.
+    match scaffoldOf (manifestWith "1.0.1" false) with
+    | Error errors -> check $"the Folio-free web scaffold plans: {errors}" false
+    | Ok files ->
+        let props = files |> Map.tryFind "Directory.Build.props" |> Option.defaultValue ""
+
+        check
+            "the scaffold pins FSharp.Core 10.1.400 for every project (Aegis 2.0.2 requires it; NU1605 otherwise)"
+            (props.Contains("<FSharpCoreImplicitPackageVersion>10.1.400</FSharpCoreImplicitPackageVersion>", StringComparison.Ordinal)
+             && Scaffolding.FSharpCoreVersion = "10.1.400")
+
+        // WI-0087: a project that does not declare Folio gets no print page.
+        check "without Folio no print page is emitted" (not (files |> Map.containsKey "src/kernel/print.html"))
+        check "without Folio the smoke suite loads only the application page"
+            (files |> Map.tryFind "tests/browser/smoke.spec.js"
+             |> Option.exists (fun text ->
+                 text.Contains("const pages = [\"src/kernel/index.html\"];", StringComparison.Ordinal)
+                 && not (text.Contains("print.html", StringComparison.Ordinal))))
+        check "without Folio nothing references print-components"
+            (files |> Map.forall (fun path text -> path = "package.json" || not (text.Contains("print-components", StringComparison.Ordinal))))
+
+    // With Folio and Forma 1.x the page uses the forma- namespace.
+    match scaffoldOf (manifestWith "1.0.1" true) with
+    | Error errors -> check $"the Folio web scaffold plans: {errors}" false
+    | Ok files ->
+        let print = files |> Map.tryFind "src/kernel/print.html" |> Option.defaultValue ""
+        check "with Folio and Forma 1.x the print page uses forma- names, not ef-"
+            (print.Contains("<forma-print-document>", StringComparison.Ordinal)
+             && not (print.Contains("ef-", StringComparison.Ordinal)))
+        check "with Folio the smoke suite also loads the print page"
+            (files |> Map.tryFind "tests/browser/smoke.spec.js"
+             |> Option.exists (fun text -> text.Contains("\"src/kernel/index.html\", \"src/kernel/print.html\"", StringComparison.Ordinal)))
+
+    // Before the namespace release the legacy names remain.
+    match scaffoldOf (manifestWith "0.5.0" true) with
+    | Error errors -> check $"the pre-namespace Folio web scaffold plans: {errors}" false
+    | Ok files ->
+        check "with Forma before 1.0.0 the print page keeps ef- names"
+            (files |> Map.tryFind "src/kernel/print.html"
+             |> Option.exists (fun text -> text.Contains("<ef-print-document>", StringComparison.Ordinal)))

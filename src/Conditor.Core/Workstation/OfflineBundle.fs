@@ -96,10 +96,7 @@ module OfflineBundle =
 
         if File.Exists partial then File.Delete partial
 
-        use response = client.GetAsync(url).GetAwaiter().GetResult()
-        response.EnsureSuccessStatusCode() |> ignore
-        use output = File.Create partial
-        response.Content.CopyToAsync(output).GetAwaiter().GetResult()
+        HttpRetry.download client url partial
         File.Move(partial, destination, true)
 
     let private artifactUrl (repository: string) (tag: string) (mechanism: string) (distributionUrl: string option) (artifactName: string) =

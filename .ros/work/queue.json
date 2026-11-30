@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "conditor",
-  "nextSeq": 86,
+  "nextSeq": 91,
   "items": [
     {
       "id": "WI-0001",
@@ -1949,6 +1949,111 @@
       "attachments": [],
       "createdAt": "2026-11-29T09:03:10.283Z",
       "updatedAt": "2026-11-29T09:08:33.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0086",
+      "title": "Web scaffold: pin FSharp.Core 10.1.400 so restore does not fail NU1605 with Aegis 2.0.2",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T23:21:49.277Z",
+      "updatedAt": "2026-11-30T23:29:21Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0087",
+      "title": "Web scaffold: emit print.html only when Folio is declared, with forma- names",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T23:21:50.319Z",
+      "updatedAt": "2026-11-30T23:29:21Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0088",
+      "title": "Claude defaults v1 absent from the shipped release: release 0.10.31 carrying conditor#148",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T23:21:51.569Z",
+      "updatedAt": "2026-11-30T23:29:39Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0089",
+      "title": "workstation apply: report registration failure honestly instead of Workstation ready",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T23:21:52.526Z",
+      "updatedAt": "2026-11-30T23:29:21Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0090",
+      "title": "Retry transient release-asset download failures (5xx, 618 jwt:expired) with bounded backoff",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "complete",
+      "attachments": [],
+      "createdAt": "2026-11-30T23:48:57.118Z",
+      "updatedAt": "2026-11-30T23:49:10Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

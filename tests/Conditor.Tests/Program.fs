@@ -1221,7 +1221,10 @@ withTarget
 
 WorkstationTests.run check
 WorkstationSelectionTests.run check
+HttpRetryTests.run check
 RegistrationBackfillTests.run check
+RegistrationBackfillTests.runRegistrationVerdict check
+RegistrationBackfillTests.runDefaultTarget check
 LifecycleRollbackTests.run check
 RepositoryLifecycleTests.run check
 AdoptionTests.run check
@@ -1245,6 +1248,7 @@ LibraryScaffoldTests.run check
 WebScaffoldTests.run check
 ClaudeConfigurationTests.run check
 FolioFoundationsUpgradeTests.run check
+WebScaffoldTests.runScaffoldDefects check
 WebScaffoldTests.runLimenRouting check
 WebScaffoldTests.runRegistryDistribution check
 WebScaffoldTests.runKickoffSet127 check

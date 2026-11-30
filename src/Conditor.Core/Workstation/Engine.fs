@@ -561,10 +561,7 @@ module Engine =
             invalidOp $"Offline workstation mode refused network fallback for {assetName}. Expected the artifact in --artifact-mirror."
         | None ->
             use client = new HttpClient()
-            use response = client.GetAsync(url).GetAwaiter().GetResult()
-            response.EnsureSuccessStatusCode() |> ignore
-            use output = File.Create temp
-            response.Content.CopyToAsync(output).GetAwaiter().GetResult()
+            HttpRetry.download client url temp
 
         File.Move(temp, destination, true)
 
@@ -687,6 +684,34 @@ module Engine =
     /// Outcomes that mean the installation is in the inventory.
     let registered (outcome: string) = List.contains outcome [ "recorded"; "replayed"; "unchanged"; "submitted" ]
 
+    /// What the registrations of an apply say about the workstation.
+    [<RequireQualifiedAccess>]
+    type RegistrationVerdict =
+        /// Every attempted registration is in the inventory (or none was needed).
+        | Registered
+        /// Praxis was missing (`unavailable`) or could not produce an
+        /// installation result (`misconfigured`, e.g. a frozen older Praxis
+        /// with no `installation` command), so these were not registered. The
+        /// install stands (DF-CON-2026-A006).
+        | NotPerformed of components: string list
+        /// Praxis understood the request and answered `invalid` or `refused`
+        /// for these components. The workstation must not report "ready".
+        | Failed of (string * Registration) list
+
+    /// Judge an apply's registrations. Registration failure is never hidden
+    /// behind a ready workstation. `unavailable` and `misconfigured` (no usable
+    /// registrar) are non-fatal by DF-CON-2026-A006 and are reported as not
+    /// performed; Praxis's own `invalid`/`refused` are failures.
+    let registrationVerdict (registrations: (string * Registration) list) =
+        let notPerformed (r: Registration) = r.Outcome = "unavailable" || r.Outcome = "misconfigured"
+
+        match registrations |> List.filter (fun (_, r) -> not (registered r.Outcome) && not (notPerformed r)) with
+        | [] ->
+            match registrations |> List.filter (fun (_, r) -> notPerformed r) with
+            | [] -> RegistrationVerdict.Registered
+            | missing -> RegistrationVerdict.NotPerformed(missing |> List.map fst)
+        | failed -> RegistrationVerdict.Failed failed
+
     /// Where the Praxis that registers installations comes from
     /// (DF-CON-2026-A006).
     [<RequireQualifiedAccess>]
@@ -804,6 +829,15 @@ module Engine =
             else
                 { Outcome = "misconfigured"; Reason = $"{praxis} exited {r.ExitCode} without an installation result: {said}" }
 
+    /// The logical ID of the workstation's environment target when
+    /// `--target-id` is not given. Praxis requires one and never infers it
+    /// from the hostname, so Conditor supplies a fixed, valid one rather than
+    /// letting every registration be refused.
+    [<Literal>]
+    let DefaultTargetId = "workstation"
+
+    let effectiveTargetId (ctx: WorkstationContext) = defaultArg ctx.TargetId DefaultTargetId
+
     /// Register an installed component through Praxis's
     /// `praxis installation register` (Project Administration's
     /// capability). Called only after the component's receipt matched.
@@ -819,10 +853,7 @@ module Engine =
         | Ok praxis ->
             let asset = c.Assets |> Map.tryFind rid
 
-            let target =
-                match ctx.TargetId with
-                | Some id -> [ "--target-kind"; "environment"; "--target-id"; id ]
-                | None -> [ "--target-kind"; "environment" ]
+            let target = [ "--target-kind"; "environment"; "--target-id"; effectiveTargetId ctx ]
 
             let args =
                 [ "installation"; verb; "--system"; c.Id; "--version"; c.Version ]
@@ -1175,7 +1206,7 @@ module Engine =
                                  | PraxisSource.Explicit path -> "explicit:" + path
                                  | PraxisSource.LedgerOwned(path, version) -> $"ledger:{WorkstationPaths.display ctx path}@{version}"
                                  | PraxisSource.NotConfigured _ -> "none")
-              yield "target=" + defaultArg ctx.TargetId "-"
+              yield "target=" + effectiveTargetId ctx
               yield "source=" + defaultArg profile.SourceIdentity "-"
               for item in items do
                   let c = item.Component

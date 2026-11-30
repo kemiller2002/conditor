@@ -29,6 +29,13 @@ The v1 settings defaults:
 }
 ```
 
+Claude defaults v1 first shipped in Conditor 0.10.31. Release 0.10.30 was
+cut on 2026-11-25, before conditor#148 (CON-378..381) merged on 2026-11-30, so
+a repository scaffolded or initialised by 0.10.30 has no `model` and no read
+denies in its `.claude/settings.json`. Upgrade to 0.10.31 or later and run
+`conditor init` again: the merge is additive, and adds the missing defaults
+without changing anything the repository already has.
+
 The `fsharp-limen-web` scaffold also adds its toolchain allow-list, the
 destructive-command denies and the auto-mode rule. Its settings already
 contain every v1 default.
