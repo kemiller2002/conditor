@@ -96,4 +96,4 @@
 | WI-0087 | Web scaffold: emit print.html only when Folio is declared, with forma- names | complete |  | medium |
 | WI-0088 | Claude defaults v1 absent from the shipped release: release 0.10.31 carrying conditor#148 | complete |  | medium |
 | WI-0089 | workstation apply: report registration failure honestly instead of Workstation ready | complete |  | medium |
-| WI-0090 | Retry transient release-asset download failures (5xx, 618 jwt:expired) with bounded backoff | active |  | medium |
+| WI-0090 | Retry transient release-asset download failures (5xx, 618 jwt:expired) with bounded backoff | complete |  | medium |
