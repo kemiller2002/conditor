@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-11-30T23:21:57Z",
+  "updatedAt": "2026-11-30T23:29:39Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4038,46 +4038,174 @@
     {
       "id": "WI-0086",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T23:21:57Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Scaffolding.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/WebScaffoldTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T23:29:21Z",
       "telemetryExecutionIds": [
         "EXE-20261130T232158697Z-9b99c1fc"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "ee75c6bddb2bc6a4b7bd4569",
+        "recordedAt": "2026-11-30T23:29:07Z",
+        "executionId": "EXE-20261130T232158697Z-9b99c1fc",
+        "repository": "conditor",
+        "branch": "claude/conditor-scaffold-fixes",
+        "commit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-scaffold-fixes",
+        "remoteCommit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "summary": "Fix implemented, tests added and passing locally; branch pushed",
+        "nextAction": "Open draft PR, wait for CI, complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T23:29:21Z",
+      "conclusion": "FSharpCoreImplicitPackageVersion 10.1.400 in scaffold Directory.Build.props"
     },
     {
       "id": "WI-0087",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T23:21:57Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Scaffolding.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/WebScaffoldTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T23:29:21Z",
       "telemetryExecutionIds": [
         "EXE-20261130T232159193Z-02645686"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "b37d2f68c69e9ba644dac5d6",
+        "recordedAt": "2026-11-30T23:29:09Z",
+        "executionId": "EXE-20261130T232159193Z-02645686",
+        "repository": "conditor",
+        "branch": "claude/conditor-scaffold-fixes",
+        "commit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-scaffold-fixes",
+        "remoteCommit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "summary": "Fix implemented, tests added and passing locally; branch pushed",
+        "nextAction": "Open draft PR, wait for CI, complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T23:29:21Z",
+      "conclusion": "print.html only with Folio, forma- names"
     },
     {
       "id": "WI-0088",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T23:21:57Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "release/requested-version.txt"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/ClaudeConfigurationTests.fs"
+        },
+        {
+          "type": "documentation",
+          "path": "CHANGELOG.md"
+        }
+      ],
+      "updatedAt": "2026-11-30T23:29:39Z",
       "telemetryExecutionIds": [
         "EXE-20261130T232159595Z-155e8729"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "e58a657787262cce26e394be",
+        "recordedAt": "2026-11-30T23:29:12Z",
+        "executionId": "EXE-20261130T232159595Z-155e8729",
+        "repository": "conditor",
+        "branch": "claude/conditor-scaffold-fixes",
+        "commit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-scaffold-fixes",
+        "remoteCommit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "summary": "Fix implemented, tests added and passing locally; branch pushed",
+        "nextAction": "Open draft PR, wait for CI, complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T23:29:39Z",
+      "conclusion": "0.10.30 predates conditor#148; 0.10.31 requested"
     },
     {
       "id": "WI-0089",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-11-30T23:21:57Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Workstation/Engine.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/RegistrationBackfillTests.fs"
+        }
+      ],
+      "updatedAt": "2026-11-30T23:29:21Z",
       "telemetryExecutionIds": [
         "EXE-20261130T232200134Z-1e2047d5"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "e47682431aadfc46f782969b",
+        "recordedAt": "2026-11-30T23:29:14Z",
+        "executionId": "EXE-20261130T232200134Z-1e2047d5",
+        "repository": "conditor",
+        "branch": "claude/conditor-scaffold-fixes",
+        "commit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-scaffold-fixes",
+        "remoteCommit": "4a1caa62a21cb60aeae201d58ad2d18f20606862",
+        "summary": "Fix implemented, tests added and passing locally; branch pushed",
+        "nextAction": "Open draft PR, wait for CI, complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-11-30T23:29:21Z",
+      "conclusion": "registrationVerdict; apply exits 4 on failed registration"
     }
   ]
 }
