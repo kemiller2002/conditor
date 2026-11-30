@@ -828,6 +828,15 @@ module Engine =
             else
                 { Outcome = "misconfigured"; Reason = $"{praxis} exited {r.ExitCode} without an installation result: {said}" }
 
+    /// The logical ID of the workstation's environment target when
+    /// `--target-id` is not given. Praxis requires one and never infers it
+    /// from the hostname, so Conditor supplies a fixed, valid one rather than
+    /// letting every registration be refused.
+    [<Literal>]
+    let DefaultTargetId = "workstation"
+
+    let effectiveTargetId (ctx: WorkstationContext) = defaultArg ctx.TargetId DefaultTargetId
+
     /// Register an installed component through Praxis's
     /// `praxis installation register` (Project Administration's
     /// capability). Called only after the component's receipt matched.
@@ -843,10 +852,7 @@ module Engine =
         | Ok praxis ->
             let asset = c.Assets |> Map.tryFind rid
 
-            let target =
-                match ctx.TargetId with
-                | Some id -> [ "--target-kind"; "environment"; "--target-id"; id ]
-                | None -> [ "--target-kind"; "environment" ]
+            let target = [ "--target-kind"; "environment"; "--target-id"; effectiveTargetId ctx ]
 
             let args =
                 [ "installation"; verb; "--system"; c.Id; "--version"; c.Version ]
@@ -855,14 +861,7 @@ module Engine =
                 @ (asset |> Option.map (fun a -> [ "--artifact"; a.Name; "--digest"; "sha256:" + a.Sha256 ]) |> Option.defaultValue [])
                 @ [ "--evidence"; $"receipt=conditor-workstation-ledger#{stepId}"; "--json" ]
 
-            let registration = interpretRegistration praxis (probe praxis args)
-
-            // Praxis requires a logical ID for an environment target. Say what
-            // is missing instead of leaving only its generic refusal.
-            if ctx.TargetId.IsNone && not (registered registration.Outcome) && registration.Outcome <> "unavailable" then
-                { registration with Reason = registration.Reason + " (no --target-id was given; an environment target needs one)" }
-            else
-                registration
+            interpretRegistration praxis (probe praxis args)
 
     let private recordRegistration (ctx: WorkstationContext) (fields: (string * string) list) (r: Registration) =
         Ledger.append ctx (fields @ [ "outcome", r.Outcome; "detail", r.Reason ])
@@ -1206,7 +1205,7 @@ module Engine =
                                  | PraxisSource.Explicit path -> "explicit:" + path
                                  | PraxisSource.LedgerOwned(path, version) -> $"ledger:{WorkstationPaths.display ctx path}@{version}"
                                  | PraxisSource.NotConfigured _ -> "none")
-              yield "target=" + defaultArg ctx.TargetId "-"
+              yield "target=" + effectiveTargetId ctx
               yield "source=" + defaultArg profile.SourceIdentity "-"
               for item in items do
                   let c = item.Component

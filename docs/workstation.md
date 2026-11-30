@@ -145,9 +145,9 @@ praxis installation register --system <id> --version <v> --target-kind environme
 
 Each component is registered separately against the same target.
 
-An environment target needs a logical ID, so pass `--target-id ID` (or set
-`environment.id` in Praxis's configuration). Without one Praxis answers
-`invalid`, and Conditor adds the missing `--target-id` to the reason.
+An environment target needs a logical ID, and Praxis never infers one from the
+hostname. Pass `--target-id ID` to choose it; without one Conditor registers
+against the fixed default target `workstation`.
 
 ### What `apply` reports
 

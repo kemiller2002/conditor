@@ -24,7 +24,7 @@ Fixes found bootstrapping a new application (Aevor) with 0.10.30 and the
   element namespace from Forma 1.0.0 (`ef-` before). The scaffold's own browser
   smoke test no longer fails on a missing Folio. (WI-0087)
 - **`workstation apply` reports registration failure.** A registration Praxis
-  refuses (for example `invalid`, for want of `--target-id`) no longer ends in
+  refuses no longer ends in
   "Workstation ready."; it prints `REGISTRATION FAILED`, says the workstation is
   not ready and exits 4. A missing Praxis (`unavailable`) stays non-fatal, and
-  is now stated. The reason names a missing `--target-id`. (WI-0089)
+  is now stated. Without `--target-id`, registration now uses the default environment target `workstation` instead of being refused. (WI-0089)

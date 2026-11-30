@@ -1223,6 +1223,7 @@ WorkstationTests.run check
 WorkstationSelectionTests.run check
 RegistrationBackfillTests.run check
 RegistrationBackfillTests.runRegistrationVerdict check
+RegistrationBackfillTests.runDefaultTarget check
 LifecycleRollbackTests.run check
 RepositoryLifecycleTests.run check
 AdoptionTests.run check

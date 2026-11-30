@@ -233,9 +233,8 @@ let runRegistrationVerdict (check: string -> bool -> unit) =
         |> resolve
 
     let noTarget = { context home mirror (Some registrar) with TargetId = None }
-    let direct = Engine.register noTarget probe "register" refusing.Components.Head rid "praxis-shim"
-    check "a registration refused for want of a target is not registered" (not (Engine.registered direct.Outcome))
-    check "its reason names the missing --target-id" (direct.Reason.Contains "--target-id")
+    let direct = Engine.register noTarget probe "register" refusing.Components.Head rid "strata-shim"
+    check "a registration Praxis refuses is not registered" (not (Engine.registered direct.Outcome))
 
     let verdict (outcome: string) =
         Engine.registrationVerdict [ "x", { Outcome = outcome; Reason = "r" } ]
@@ -252,3 +251,18 @@ let runRegistrationVerdict (check: string -> bool -> unit) =
         (match Engine.registrationVerdict installed.Registrations with
          | Engine.RegistrationVerdict.Failed failed -> failed |> List.exists (fun (id, _) -> id = "strata")
          | _ -> false)
+
+/// WI-0089: with no --target-id, apply registers against the default target.
+let runDefaultTarget (check: string -> bool -> unit) =
+    let home = temp "home"
+    let mirror = temp "mirror"
+    let log = Path.Combine(mirror, "praxis-calls.log")
+    let registrar = Path.Combine(mirror, "registrar-praxis")
+    executable registrar (praxisScript "9.9.0" log recorded)
+    let strata = bundle mirror "strata" (tool "strata" "1.0.0")
+    let profile = profileFile mirror [ "strata", "1.0.0", fst strata, snd strata ] |> resolve
+    let ctx = { context home mirror (Some registrar) with TargetId = None }
+    let installed = install ctx profile
+    check "apply without --target-id registers against the default target"
+        ((calls log).Contains "--target-kind environment --target-id workstation")
+    check "apply without --target-id is judged registered" (Engine.registrationVerdict installed.Registrations = Engine.RegistrationVerdict.Registered)
