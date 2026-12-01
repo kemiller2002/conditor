@@ -99,3 +99,4 @@
 | WI-0090 | Retry transient release-asset download failures (5xx, 618 jwt:expired) with bounded backoff | complete |  | medium |
 | WI-0091 | install.sh: retry transient release-asset download errors (HTTP 618) | complete |  | medium |
 | WI-0092 | Request Conditor 0.10.32: install.sh retries transient downloads (WI-0091) | complete |  | medium |
+| WI-0093 | CI: retry transient downloads in every job via a committed .curlrc (HTTP 618) | complete |  | medium |
