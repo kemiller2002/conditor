@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-01T02:00:12Z",
+  "updatedAt": "2026-12-01T02:00:30Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4293,13 +4293,43 @@
     {
       "id": "WI-0093",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-01T02:00:12Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": ".github/curl/.curlrc"
+        },
+        {
+          "type": "tests",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "updatedAt": "2026-12-01T02:00:30Z",
       "telemetryExecutionIds": [
         "EXE-20261201T020013156Z-ef38cb0e"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "c04e75c6425687373ec1e706",
+        "recordedAt": "2026-12-01T02:00:28Z",
+        "executionId": "EXE-20261201T020013156Z-ef38cb0e",
+        "repository": "conditor",
+        "branch": "claude/conditor-ci-curlrc",
+        "commit": "10da7e718dee6950c82302e53fca1a26e3c140c0",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-ci-curlrc",
+        "remoteCommit": "10da7e718dee6950c82302e53fca1a26e3c140c0",
+        "summary": "CURL_HOME curlrc in ci.yml",
+        "nextAction": "Complete WI-0093",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-01T02:00:30Z"
     }
   ]
 }
