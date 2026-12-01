@@ -4,6 +4,15 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## 0.10.32
+
+- **The bootstrap retries transient downloads.** `scripts/install.sh` fetched
+  the release binary and `checksums.txt` with a bare `curl -fsSL`, so one
+  intermittent GitHub release-asset failure (HTTP 618, `jwt:expired`) aborted
+  the install; consumers' CI hit it repeatedly. Both downloads now retry five
+  times, three seconds apart, with `--retry-all-errors` where the local curl
+  supports it (7.71+). The checksum is still verified (conditor#150, WI-0091).
+
 ## 0.10.31
 
 Fixes found bootstrapping a new application (Aevor) with 0.10.30 and the

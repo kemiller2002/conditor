@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-01T01:48:38Z",
+  "updatedAt": "2026-12-01T01:56:11Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4289,6 +4289,47 @@
         }
       },
       "completedAt": "2026-12-01T01:48:38Z"
+    },
+    {
+      "id": "WI-0092",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "release/requested-version.txt"
+        },
+        {
+          "type": "tests",
+          "path": "CHANGELOG.md"
+        }
+      ],
+      "updatedAt": "2026-12-01T01:56:11Z",
+      "telemetryExecutionIds": [
+        "EXE-20261201T015555766Z-0b6c9ad0"
+      ],
+      "latestCheckpoint": {
+        "id": "75bbaa167d8a55276f906119",
+        "recordedAt": "2026-12-01T01:56:09Z",
+        "executionId": "EXE-20261201T015555766Z-0b6c9ad0",
+        "repository": "conditor",
+        "branch": "claude/conditor-0.10.32",
+        "commit": "dcf5caef220f8328163ac34d38eb7033c897010a",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-0.10.32",
+        "remoteCommit": "dcf5caef220f8328163ac34d38eb7033c897010a",
+        "summary": "0.10.32 requested",
+        "nextAction": "Complete WI-0092",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-01T01:56:11Z"
     }
   ]
 }
