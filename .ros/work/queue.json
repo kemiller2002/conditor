@@ -2071,10 +2071,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-01T01:48:15.653Z",
-      "updatedAt": "2026-12-01T01:48:23Z",
+      "updatedAt": "2026-12-01T01:48:38Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
