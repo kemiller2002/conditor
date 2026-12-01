@@ -59,8 +59,19 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 binary="$tmp/$asset"
 checksums="$tmp/checksums.txt"
 
-curl -fsSL "$base/$asset" -o "$binary"
-curl -fsSL "$base/checksums.txt" -o "$checksums"
+# Release assets are served through short-lived signed URLs that intermittently
+# fail (for example HTTP 618 jwt:expired). Retry every transient error where
+# this curl supports it (7.71+); older curl still retries the errors it knows.
+# Integrity is unaffected: the checksum below is verified on every download.
+retry_flags="--retry 5 --retry-delay 3"
+if curl --help all 2>/dev/null | grep -q -- '--retry-all-errors'; then
+  retry_flags="$retry_flags --retry-all-errors"
+fi
+
+# shellcheck disable=SC2086 # retry_flags is a deliberate word list.
+curl -fsSL $retry_flags "$base/$asset" -o "$binary"
+# shellcheck disable=SC2086
+curl -fsSL $retry_flags "$base/checksums.txt" -o "$checksums"
 
 expected="$(awk -v name="$asset" '$2 == name { print $1 }' "$checksums")"
 if [ -z "$expected" ]; then

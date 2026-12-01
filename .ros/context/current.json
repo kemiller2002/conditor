@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-11-30T23:49:10Z",
+  "updatedAt": "2026-12-01T01:48:38Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4248,6 +4248,47 @@
       },
       "completedAt": "2026-11-30T23:49:10Z",
       "conclusion": "bounded retry with backoff around release downloads"
+    },
+    {
+      "id": "WI-0091",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "scripts/install.sh"
+        },
+        {
+          "type": "tests",
+          "path": ".github/workflows/ci.yml"
+        }
+      ],
+      "updatedAt": "2026-12-01T01:48:38Z",
+      "telemetryExecutionIds": [
+        "EXE-20261201T014823939Z-806af181"
+      ],
+      "latestCheckpoint": {
+        "id": "db23ae4a8b23d2c74322d31a",
+        "recordedAt": "2026-12-01T01:48:36Z",
+        "executionId": "EXE-20261201T014823939Z-806af181",
+        "repository": "conditor",
+        "branch": "claude/conditor-install-retry",
+        "commit": "9769200c08adfb0656fd552b346baeed3886411f",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/conditor-install-retry",
+        "remoteCommit": "9769200c08adfb0656fd552b346baeed3886411f",
+        "summary": "install.sh retries downloads",
+        "nextAction": "Complete WI-0091",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-01T01:48:38Z"
     }
   ]
 }
