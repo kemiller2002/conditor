@@ -98,3 +98,4 @@
 | WI-0089 | workstation apply: report registration failure honestly instead of Workstation ready | complete |  | medium |
 | WI-0090 | Retry transient release-asset download failures (5xx, 618 jwt:expired) with bounded backoff | complete |  | medium |
 | WI-0091 | install.sh: retry transient release-asset download errors (HTTP 618) | complete |  | medium |
+| WI-0093 | CI: retry transient downloads in every job via a committed .curlrc (HTTP 618) | ready |  | medium |

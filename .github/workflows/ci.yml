@@ -10,6 +10,11 @@ permissions:
 
 # Every job runs on pull requests as well as on main, so each check a merge
 # gate reads on a PR head has run and concluded (WI-0036); no job is push-only.
+# Every curl in every job, including those inside downloaded installers,
+# retries transient failures (HTTP 618 release-asset errors) via this file.
+env:
+  CURL_HOME: ${{ github.workspace }}/.github/curl
+
 concurrency:
   group: conditor-ci-${{ github.ref }}
   cancel-in-progress: true
