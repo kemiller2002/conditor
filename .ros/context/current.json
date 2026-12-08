@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-08T10:51:28.000Z",
+  "updatedAt": "2026-12-08T13:26:45.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4425,6 +4425,17 @@
       },
       "completedAt": "2026-12-08T10:51:28.000Z",
       "conclusion": "Qualified all four versions; 1822 tests passed, 0 failed"
+    },
+    {
+      "id": "WI-0096",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-12-08T13:26:45.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261208T132646433Z-acab9fa4"
+      ]
     }
   ]
 }

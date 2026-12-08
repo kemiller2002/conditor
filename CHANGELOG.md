@@ -4,6 +4,36 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## 0.10.34
+
+- **Qualifies Praxis 3.27.0** (registered in echelon-registry#135), so
+  REG-RU-007 lets echelon-current select it. It is an exact qualification,
+  checked against the release's checksums and exercised through a real
+  `upgrade --current` from the echelon-current 1.43.0 Praxis 3.26.0 (WI-0096).
+  It is an embedded qualified lifecycle target from 3.26.1 and 3.26.0.
+  - `praxis work complete` refuses `tests` evidence that is a TRX or JUnit
+    report recording a failure, no passing test or (TRX) a run finished before
+    the work item started (praxis#324).
+  - `praxis validate` errors on a complete or abandoned work item that the
+    event log has no `work.completed` or `work.abandoned` event for.
+  - The init, verify, doctor and upgrade commands, `provides` and
+    `release.json` compatibility are unchanged from 3.26.1. The installed
+    scaffold changes, so this is not a stamp-only upgrade. An upgrade refreshes
+    the `praxis` and `praxis.ps1` launchers, which now retry downloads, and
+    keeps the repository's own shared `praxis-validation.yml`.
+  - A fresh `init` installs a `praxis-validation.yml` that groups runs on
+    main by commit and never cancels them (praxis WI-0106).
+    `conditor ci-policy check` reports that as CIP-001.
+- **echelon-current 1.44.0 kickoff-set qualification.** The linux-x64 set
+  (sha256 80854f52...) is vendored. A CI job installs its native tools from
+  the real release bytes and verifies every receipt. It builds the kickoff
+  engine on limen-fsharp 0.9.1 and upgrades a 1.43.0 repository to the set.
+  Fides 0.3.0, Dokimos 0.12.0, Strata 0.1.2 and limen-fsharp 0.9.1 have no
+  Conditor descriptor, so no descriptor changes and the indy-init preset is
+  unchanged.
+- **Re-lock after installing.** The praxis descriptor changes, so run
+  `conditor init` once in an existing project. Versions do not change.
+
 ## 0.10.33
 
 - **Qualifies Praxis 3.26.1, Forma 1.3.1, Folio 0.4.3 and the Echelon theme

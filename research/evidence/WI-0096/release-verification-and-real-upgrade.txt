@@ -1,0 +1,107 @@
+WI-0096 qualification evidence (captured 2026-12-08, linux-x64, this branch's Conditor build)
+
+== Praxis 3.27.0 release artifacts: sha256 of the downloaded bytes, and the release's own checksum line
+d4d888ec1cbed589e6628381d683f6f5b0fe1c95a1f640b3a59145eb825ae275  praxis-linux-x64.tar.gz
+24f37b06fc9f033bd8a4106f4cf8b39e29d1679e97a333406b1f24db62d941bc  native-checksums.txt
+af58792dd759409d2f42e90a397a3b0ad9bd0b7ce9aa8426ccb555e288991637  echelon-release.json
+-- praxis v3.27.0 native-checksums.txt:
+d4d888ec1cbed589e6628381d683f6f5b0fe1c95a1f640b3a59145eb825ae275  praxis-linux-x64.tar.gz
+-- sha256sum -c of the bundle against native-checksums.txt:
+praxis-linux-x64.tar.gz: OK
+-- tag v3.27.0 -> 6bf2188ee1188538a0c8078fde17f18275876845; bundle reports: praxis 3.27.0
+-- echelon-release.json (echelon.release/v2) is byte-identical to echelon-registry#135 releases/praxis/3.27.0.release.json at 2fd590a5 (sha256 af58792d...)
+-- provides (3.26.0 registry record, 3.26.1 release record, 3.27.0): agent.identity/1, engineering.metrics/1 in all three
+-- release.json v3.26.1..v3.27.0: only "version" changes (compatibility.remoteProtocol 1.4 and stateSchemas unchanged)
+-- lifecycle code (src/Praxis.Cli/Lifecycle.fs, src/Praxis.Domain/Lifecycle, src/Praxis.Infrastructure/Lifecycle): no change v3.26.1..v3.27.0
+-- installed scaffold changes: starter/greenfield/praxis, praxis.ps1 (download retries), .github/workflows/praxis-validation.yml (concurrency)
+
+== Released Conditor 0.10.33 code (main c8d3cf7) refuses 3.27.0 (upgrade --current --check on the candidate set)
+REFUSED 'praxis' 3.26.0 -> 3.27.0 is a native change, but the target release declares no echelon.repository-lifecycle contract and this Conditor build has not qualified that exact lifecycle version.
+
+== Candidate set tests/fixtures/qualification/echelon-registry-135-candidate-linux-x64.json sha256 554c632c...: echelon-current 1.43.0 with the praxis entry replaced from the #135 release record
+
+== conditor upgrade --current --check (repository initialized with this build on echelon-current 1.43.0, npm-installed)
+Current upgrade plan: echelon-current@1.43.0
+  target set: sha256:554c632ca5647df23fcbac7bd2517bf512ece6ae31e86ce2c608b5c1ba5bb1e0
+  manifest:   sha256:c0fe5d9682ce1964e90b7e29cd223b88aee1d79e94884cb1dfc219df45010341
+  version transitions:
+    praxis: 3.26.0 -> 3.27.0 [embedded-qualified-lifecycle]
+  workstation effects: 4 (nested plan sha256:0bda77951dc3d50c8655fc01c3790f08d7a03f816a2de7aa7e639e4631652540)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+     2. DOWNLOAD     ~/.conditor/cache/praxis/3.27.0/praxis-linux-x64.tar.gz :: file ~/.conditor/cache/praxis/3.27.0/praxis-linux-x64.tar.gz has sha256:d4d888ec1cbed589e6628381d683f6f5b0fe1c95a1f640b3a59145eb825ae275
+     3. CREATE       ~/.local/share/echelon/praxis/3.27.0 :: directory ~/.local/share/echelon/praxis/3.27.0 contains praxis
+     4. CREATE       ~/.local/bin/praxis :: `~/.local/bin/praxis --version` exits 0 and reports 3.27.0
+  repository lifecycle upgrades: none
+  qualified legacy lifecycle upgrades:
+    praxis: 3.26.0 -> 3.27.0 via praxis
+  foundations capabilities moved with their transitions:
+    .echelon/foundations.json: praxis 3.26.0 -> 3.27.0 (sha256:5cd86f8e79effc876d83f278aee87b26a0bd6cf906a1818abb15f22f05b99caa)
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:46ccf061ed705ab8fa1e46e8ae49f9b03f22ca85d13810ef66eb36ebc4483418
+Authorize exactly this current selection with: conditor upgrade --current --target "<scratch>/app" --resolved-set "<repo>/tests/fixtures/qualification/echelon-registry-135-candidate-linux-x64.json" --resolved-set-sha256 554c632ca5647df23fcbac7bd2517bf512ece6ae31e86ce2c608b5c1ba5bb1e0 --authorize sha256:46ccf061ed705ab8fa1e46e8ae49f9b03f22ca85d13810ef66eb36ebc4483418
+
+== conditor upgrade --current --authorize (real download)
+Current upgrade plan: echelon-current@1.43.0
+  target set: sha256:554c632ca5647df23fcbac7bd2517bf512ece6ae31e86ce2c608b5c1ba5bb1e0
+  manifest:   sha256:c0fe5d9682ce1964e90b7e29cd223b88aee1d79e94884cb1dfc219df45010341
+  version transitions:
+    praxis: 3.26.0 -> 3.27.0 [embedded-qualified-lifecycle]
+  workstation effects: 4 (nested plan sha256:0bda77951dc3d50c8655fc01c3790f08d7a03f816a2de7aa7e639e4631652540)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+     2. DOWNLOAD     ~/.conditor/cache/praxis/3.27.0/praxis-linux-x64.tar.gz :: file ~/.conditor/cache/praxis/3.27.0/praxis-linux-x64.tar.gz has sha256:d4d888ec1cbed589e6628381d683f6f5b0fe1c95a1f640b3a59145eb825ae275
+     3. CREATE       ~/.local/share/echelon/praxis/3.27.0 :: directory ~/.local/share/echelon/praxis/3.27.0 contains praxis
+     4. CREATE       ~/.local/bin/praxis :: `~/.local/bin/praxis --version` exits 0 and reports 3.27.0
+  repository lifecycle upgrades: none
+  qualified legacy lifecycle upgrades:
+    praxis: 3.26.0 -> 3.27.0 via praxis
+  foundations capabilities moved with their transitions:
+    .echelon/foundations.json: praxis 3.26.0 -> 3.27.0 (sha256:5cd86f8e79effc876d83f278aee87b26a0bd6cf906a1818abb15f22f05b99caa)
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:46ccf061ed705ab8fa1e46e8ae49f9b03f22ca85d13810ef66eb36ebc4483418
+Current upgrade completed: praxis
+  authority: <scratch>/app/.conditor/authority/resolved-release-set.json
+  lock:      <scratch>/app/.conditor/lock.json
+  second-plan version drift: none
+
+== after the upgrade
+praxis 3.27.0
+Project: qual-app
+Components:
+  praxis@3.27.0
+  limen@0.9.1
+  forma@1.0.1
+  folio@0.4.1
+  echelon-theme@1.1.0
+Checks:
+  [ok] lock: current and matches conditor.json
+  [ok] requirements: 0 pinned governing artifact(s) current
+  [ok] components: 5 declared component(s) verified
+  [info] execution: disabled by conditor.json
+  "healthy": true,
+praxis verify --strict: verification passed: @echelon-foundry/repository-operating-system@3.27.0
+files the upgrade changed: praxis, praxis.ps1 (launcher refresh), docs/{development-telemetry,fallback-reconciliation,remote-protocol,work-protocol}.md, .echelon/{ros,toolchain,foundations}.json, conditor.json, .conditor/{lock.json,authority}; .github/workflows/praxis-validation.yml unchanged (shared ownership)
+praxis validate before committing the upgrade: 3 errors 'meaningful change has no active or completed work-item attribution' (conditor.json, .conditor/lock.json, authority); Praxis 3.26.0 reports the same 3 on the same tree, a pre-existing rule
+after committing the upgrade: praxis validate -> validation passed; praxis verify --strict -> passed; praxis doctor -> no problems found; conditor ci-policy check -> CI policy: PASS (5 workflows)
+praxis 3.27.0 validate on the Conditor repository itself: validation passed
+scaffold browser smoke (npx playwright test, Chromium): 3 passed on the upgraded repository, and 3 passed on a fresh init at Praxis 3.27.0 under the candidate authority
+
+== fresh conditor init at Praxis 3.27.0 (with and without registryAuthority)
+status ok, doctor healthy, praxis verify --strict, validate and doctor pass in both. conditor ci-policy check:
+CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}` is per commit: every push runs in parallel and none is superseded (Rehearsal 6 starvation)
+CI policy: FAIL (1 findings in 5 workflows)
+
+== praxis#324 validate negative control (work item begun, then context hand-edited to complete, committed)
+3.27.0: ERROR .ros/context/current.json#WI-0001:semanticState: work item 'WI-0001' is 'complete' but the event log records no 'work.completed' event for it (plus the unfinalized-telemetry error both versions report)
+3.26.0: only the unfinalized-telemetry error
+
+== The new CI job scripts run locally: echelon-registry-135-qualification exit 0; echelon-current-1-44-0-kickoff-set-qualification exit 0
+
+== echelon-current 1.44.0 (echelon-registry claude/echelon-current-1.44.0 at 2a04204)
+80854f5294ccf80c9b3607051e20b4e853c56510f5ff52046468ea3bac27d34a  linux-x64.json
+26863788978033527361dee5628966772e7b07b3dca68bc0dcfcb910de1335b9  1.44.0.json
+workstation apply (real release bytes): 19 receipts matched, 0 mismatches; Workstation ready.
+dokimos 0.12.0; strata 0.1.2; praxis 3.26.0; ordo 1.20.0
+Fides 0.3.0 packages downloaded from the v0.3.0 release: all four .nupkg, the SBOM and checksums.txt match the set's digests
+kickoff init under 1.44.0 (limen-fsharp 0.9.1): vendored EchelonFoundry.Limen.* 0.9.1 match the set; dotnet test 10 passed; browser smoke 3 passed; praxis verify --strict and validate pass
+upgrade --current 1.43.0 -> 1.44.0: the only transition is limen-fsharp: 0.9.0 -> 0.9.1 [nuget-feed]; completed, second-plan drift none; engine 10 tests passed
+pre-existing, not caused by 1.44.0: conditor doctor reports '[error] COND-DOC-LIFECYCLE limen-fsharp: NuGet feed actions must be executed by the Conditor installer, not the process runner.' for any project declaring limen-fsharp, at 1.43.0/0.9.0 with the released 0.10.33 code as well

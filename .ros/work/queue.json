@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "conditor",
-  "nextSeq": 96,
+  "nextSeq": 99,
   "items": [
     {
       "id": "WI-0001",
@@ -2165,6 +2165,69 @@
         "id": "anthropic/claude-code",
         "provider": "anthropic",
         "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0096",
+      "title": "Qualify Praxis 3.27.0 (echelon-registry#135); Conditor 0.10.34",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-08T13:26:39.319Z",
+      "updatedAt": "2026-12-08T13:26:45.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "unknown",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0097",
+      "title": "conditor doctor reports COND-DOC-LIFECYCLE error 'NuGet feed actions must be executed by the Conditor installer, not the process runner' for any project declaring limen-fsharp (seen with 0.10.33 at echelon-current 1.43.0/limen-fsharp 0.9.0 and 1.44.0/0.9.1; WI-0096)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-08T13:40:04.914Z",
+      "updatedAt": "2026-12-08T13:40:04.914Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "unknown",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0098",
+      "title": "Praxis 3.27.0 init installs a praxis-validation.yml whose main runs are grouped per commit and never cancelled (praxis WI-0106); conditor ci-policy check reports it as CIP-001 on every fresh repository. Decide: exempt main-only per-commit groups in CIP-001 or ask Praxis to change the starter (WI-0096)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-08T13:40:05.376Z",
+      "updatedAt": "2026-12-08T13:40:05.376Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "unknown",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
         "runtime": "claude-code"
       },
       "source": "manual",
