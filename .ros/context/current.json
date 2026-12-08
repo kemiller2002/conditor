@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-08T17:23:59.744Z",
+  "updatedAt": "2026-12-08T17:28:55.089Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4486,35 +4486,164 @@
     {
       "id": "WI-0100",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-08T17:23:56.497Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "components/praxis.component.json"
+        },
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Compatibility.fs"
+        },
+        {
+          "type": "implementation",
+          "path": "examples/indy-init.conditor.json"
+        },
+        {
+          "type": "implementation",
+          "path": ".github/workflows/ci.yml"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/CurrentUpgradeTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/WebScaffoldTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0100/conditor-tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0100/release-verification-and-real-upgrade.txt"
+        }
+      ],
+      "updatedAt": "2026-12-08T17:28:49.001Z",
       "telemetryExecutionIds": [
         "EXE-20261208T172357318Z-ae726222"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "b590bc60bc8ef7661bb29c5d",
+        "recordedAt": "2026-12-08T17:28:43.394Z",
+        "executionId": "EXE-20261208T172357318Z-ae726222",
+        "repository": "conditor",
+        "branch": "claude/qualify-praxis-3.27.1",
+        "commit": "81ab20c348e72e6372e904354fa063e42a46cd24",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/qualify-praxis-3.27.1",
+        "remoteCommit": "81ab20c348e72e6372e904354fa063e42a46cd24",
+        "summary": "Qualified Praxis 3.27.1 (real upgrade from 1.44.0 and from 3.27.0; fresh init passes CIP-001) and the echelon-current 1.45.0 kickoff set; preset and EchelonCurrent follow 1.45.0; 0.10.35 requested",
+        "nextAction": "Open the draft PR; the owner merges, which releases 0.10.35",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-08T17:28:49.001Z",
+      "conclusion": "Praxis 3.27.1 qualified; echelon-current 1.45.0 kickoff set qualified; Conditor 0.10.35 requested"
     },
     {
       "id": "WI-0097",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-08T17:23:58.117Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Doctor.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/NugetFeedTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0100/conditor-tests.trx"
+        }
+      ],
+      "updatedAt": "2026-12-08T17:28:52.139Z",
       "telemetryExecutionIds": [
         "EXE-20261208T172359044Z-2c9529fa"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "600dc84734f218d2d1a9e874",
+        "recordedAt": "2026-12-08T17:28:45.279Z",
+        "executionId": "EXE-20261208T172359044Z-2c9529fa",
+        "repository": "conditor",
+        "branch": "claude/qualify-praxis-3.27.1",
+        "commit": "81ab20c348e72e6372e904354fa063e42a46cd24",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/qualify-praxis-3.27.1",
+        "remoteCommit": "81ab20c348e72e6372e904354fa063e42a46cd24",
+        "summary": "conditor doctor verifies NuGet feeds in process (Doctor.runDoctorAction); NugetFeedTests cover healthy and missing-package diagnoses; the 1.45.0 kickoff job asserts doctor health",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-08T17:28:52.139Z",
+      "conclusion": "doctor proves NuGet feeds in process; limen-fsharp projects are healthy"
     },
     {
       "id": "WI-0098",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-08T17:23:59.744Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Compatibility.fs"
+        },
+        {
+          "type": "implementation",
+          "path": ".github/workflows/ci.yml"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0100/conditor-tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0100/release-verification-and-real-upgrade.txt"
+        }
+      ],
+      "updatedAt": "2026-12-08T17:28:55.089Z",
       "telemetryExecutionIds": [
         "EXE-20261208T172400503Z-2fc262b0"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "0e5bab70bb65810fea30e7f2",
+        "recordedAt": "2026-12-08T17:28:47.109Z",
+        "executionId": "EXE-20261208T172400503Z-2fc262b0",
+        "repository": "conditor",
+        "branch": "claude/qualify-praxis-3.27.1",
+        "commit": "81ab20c348e72e6372e904354fa063e42a46cd24",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/qualify-praxis-3.27.1",
+        "remoteCommit": "81ab20c348e72e6372e904354fa063e42a46cd24",
+        "summary": "Decided: CIP-001 stays; Praxis 3.27.1 (praxis#326) changed the init starter to group main per ref; Conditor #155 closed unmerged. Fresh init at 3.27.1 passes ci-policy; 3.27.0 repositories need the manual group change (GV-CI-BATCH-001 1.1.0)",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-08T17:28:55.089Z",
+      "conclusion": "CIP-001 stays and Praxis conformed: 3.27.1's init starter groups main per ref (praxis#326); Conditor #155, which would have exempted per-commit main groups, was closed unmerged. A fresh init at 3.27.1 passes conditor ci-policy check; repositories initialized with 3.27.0 change concurrency.group by hand (GV-CI-BATCH-001 1.1.0)."
     }
   ]
 }
