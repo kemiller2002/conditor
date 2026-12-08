@@ -67,15 +67,15 @@ jobs:
           forma = inventory["forma"]
           assert forma["package"] == "@echelon-foundry/design-system", forma
           assert forma["defaultVersion"] == "0.5.0", forma
-          assert forma["qualifiedVersions"] == ["0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.13.1", "0.14.0", "0.2.0", "0.3.0", "0.4.1", "0.5.0", "0.6.1", "0.9.0", "1.0.1"], forma
+          assert forma["qualifiedVersions"] == ["0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.13.1", "0.14.0", "0.2.0", "0.3.0", "0.4.1", "0.5.0", "0.6.1", "0.9.0", "1.0.1", "1.3.1"], forma
           theme = inventory["echelon-theme"]
           assert theme["package"] == "@echelon-foundry/echelon-theme", theme
           assert theme["distribution"] == "npm", theme
           assert theme["defaultVersion"] == "1.0.0", theme
-          assert theme["qualifiedVersions"] == ["1.0.0", "1.1.0"], theme
+          assert theme["qualifiedVersions"] == ["1.0.0", "1.1.0", "1.1.3"], theme
           folio = inventory["folio"]
           assert folio["package"] == "@echelon-foundry/print-components", folio
-          assert folio["qualifiedVersions"] == ["0.3.0", "0.4.0", "0.4.1"], folio
+          assert folio["qualifiedVersions"] == ["0.3.0", "0.4.0", "0.4.1", "0.4.3"], folio
           forma_workflow = inventory["forma-workflow"]
           assert forma_workflow["package"] == "@echelon-foundry/forma-workflow", forma_workflow
           assert forma_workflow["distribution"] == "npm", forma_workflow
@@ -2159,6 +2159,87 @@ jobs:
           # Arca 0.7.1 is a release-asset NuGet library: no native tool.
           jq -e '.components[] | select(.systemId == "arca") | .version == "0.7.1" and .distributionClass == "nuget-library"' "$SET_1430_PATH"
           test ! -e "$home/.local/bin/arca"
+
+  echelon-registry-130-qualification:
+    # Praxis 3.26.1, Forma 1.3.1, Folio 0.4.3 and the Echelon theme 1.1.3
+    # (registered in echelon-registry#130, not yet selected by echelon-current).
+    # The candidate set is the vendored echelon-current 1.43.0 set with those
+    # four entries replaced by entries derived from the #130 release records
+    # (releaseManifest.sha256 = sha256 of each record); it is qualification
+    # input, not a Registry cut. A repository initialized on 1.43.0 moves to
+    # them through `upgrade --current` from the real release bytes.
+    needs: build-test
+    runs-on: ubuntu-latest
+    env:
+      SET_1430_PATH: tests/fixtures/registry/echelon-current-1.43.0-linux-x64.json
+      SET_1430_SHA256: 4851c24d52cf3a7ef6dd2ccec26ef7a97c769dd06076b51dfede387c5a8cf8c9
+      CANDIDATE_PATH: tests/fixtures/qualification/echelon-registry-130-candidate-linux-x64.json
+      CANDIDATE_SHA256: c6dcdd665427015c75d780b854dcf11e29731ce2854b27c300185bb0971db809
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: dotnet restore Conditor.slnx
+      - run: dotnet build Conditor.slnx --configuration Release --no-restore
+      - name: Upgrade a 1.43.0 repository to the #130 releases and verify it
+        shell: bash
+        run: |
+          set -euo pipefail
+          conditor() { dotnet run --project src/Conditor.Cli --configuration Release --no-build -- "$@"; }
+          echo "$SET_1430_SHA256  $SET_1430_PATH" | sha256sum -c -
+          echo "$CANDIDATE_SHA256  $CANDIDATE_PATH" | sha256sum -c -
+          candidate="$GITHUB_WORKSPACE/$CANDIDATE_PATH"
+          home="$RUNNER_TEMP/qual-home"; mkdir -p "$home"
+          args=(--resolved-set "$SET_1430_PATH" --resolved-set-sha256 "$SET_1430_SHA256" --home "$home")
+          conditor workstation plan "${args[@]}" --json > "$RUNNER_TEMP/ws-plan.json"
+          jq -e '.refusals == []' "$RUNNER_TEMP/ws-plan.json"
+          conditor workstation apply "${args[@]}" --target-id conditor-ci-qual --authorize "$(jq -r .digest "$RUNNER_TEMP/ws-plan.json")"
+          export PATH="$home/.local/bin:$PATH"
+          praxis --version | grep -Fx "praxis 3.26.0"
+          app="$RUNNER_TEMP/qual-app"; mkdir -p "$app/.conditor/authority"
+          cp "$SET_1430_PATH" "$app/.conditor/authority/resolved-release-set.json"
+          git -C "$app" init -q -b main
+          git -C "$app" config user.email ci@example.invalid
+          git -C "$app" config user.name ci
+          cat > "$app/conditor.json" <<EOF
+          {"schemaVersion":1,"name":"qual-app","components":[{"id":"praxis","version":"3.26.0"},{"id":"limen","version":"0.9.1"},{"id":"forma","version":"1.0.1"},{"id":"folio","version":"0.4.1"},{"id":"echelon-theme","version":"1.1.0"}],"requirements":[],"execution":{"enabled":false},"scaffold":{"kind":"fsharp-limen-web","name":"Qual App"},"registryAuthority":{"kind":"resolved-release-set","path":".conditor/authority/resolved-release-set.json","sha256":"$SET_1430_SHA256"}}
+          EOF
+          conditor init --target "$app"
+          (cd "$app" && npm install --ignore-scripts --no-audit --no-fund && git add -A && git commit -qm "1.43.0")
+          upgrade=(upgrade --current --resolved-set "$candidate" --resolved-set-sha256 "$CANDIDATE_SHA256" --target "$app" --home "$home")
+          conditor "${upgrade[@]}" --check | tee "$RUNNER_TEMP/qual-check.txt"
+          for line in "praxis: 3.26.0 -> 3.26.1 [embedded-qualified-lifecycle]" "forma: 1.0.1 -> 1.3.1 [web-package-binding]" "folio: 0.4.1 -> 0.4.3 [web-package-binding]" "echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding]"; do
+            grep -F "$line" "$RUNNER_TEMP/qual-check.txt"
+          done
+          if grep -F "crosses" "$RUNNER_TEMP/qual-check.txt"; then exit 1; fi
+          digest=$(sed -n 's/^Plan digest: //p' "$RUNNER_TEMP/qual-check.txt")
+          conditor "${upgrade[@]}" --authorize "$digest" | tee "$RUNNER_TEMP/qual-apply.txt"
+          grep -F "Current upgrade completed: praxis, forma, folio, echelon-theme" "$RUNNER_TEMP/qual-apply.txt"
+          grep -F "second-plan version drift: none" "$RUNNER_TEMP/qual-apply.txt"
+          praxis --version | grep -Fx "praxis 3.26.1"
+          test "$(jq -r .version "$app/node_modules/@echelon-foundry/design-system/package.json")" = 1.3.1
+          test "$(jq -r .version "$app/node_modules/@echelon-foundry/print-components/package.json")" = 0.4.3
+          test "$(jq -r .version "$app/node_modules/@echelon-foundry/echelon-theme/package.json")" = 1.1.3
+          # Every file the scaffolded pages load is present in the new packages.
+          for page in "$app/src/kernel/index.html" "$app/src/kernel/print.html"; do
+            grep -o 'node_modules/[^"]*' "$page" | while read -r file; do test -f "$app/$file"; done
+          done
+          conditor status --target "$app"
+          conditor doctor --json --target "$app" > "$RUNNER_TEMP/qual-doctor.json"
+          grep -F '"healthy": true' "$RUNNER_TEMP/qual-doctor.json"
+          (cd "$app" && praxis verify --strict)
+          # Praxis 3.26.1: foundations verify recognises a plain-HTML Forma
+          # class attribute as Forma use (3.26.0 reports this probe unused).
+          probe="$RUNNER_TEMP/forma-class-probe"; mkdir -p "$probe/.echelon" "$probe/web"
+          echo '{"schemaVersion":1,"application":"Forma class probe","capabilities":{"forma":{"required":true,"version":"1.3.1"}}}' > "$probe/.echelon/foundations.json"
+          echo '{"name":"forma-class-probe","private":true,"dependencies":{"@echelon-foundry/design-system":"https://github.com/kemiller2002/forma/releases/download/v1.3.1/echelon-foundry-design-system-1.3.1.tgz"}}' > "$probe/package.json"
+          printf '<!doctype html>\n<html><body><div class="forma-card">probe</div></body></html>\n' > "$probe/web/index.html"
+          (cd "$probe" && praxis foundations verify --json) > "$RUNNER_TEMP/forma-class-probe.json"
+          jq -e '.passed and (.capabilities[] | select(.name == "forma") | .used and .passed)' "$RUNNER_TEMP/forma-class-probe.json"
 
   host-tool-upgrade-boundary:
     needs: build-test

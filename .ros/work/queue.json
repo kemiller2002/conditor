@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "conditor",
-  "nextSeq": 92,
+  "nextSeq": 96,
   "items": [
     {
       "id": "WI-0001",
@@ -2117,6 +2117,48 @@
       "attachments": [],
       "createdAt": "2026-12-01T01:55:54Z",
       "updatedAt": "2026-12-01T01:56:11Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0094",
+      "title": "Qualify Praxis 3.26.1, Forma 1.3.1, Folio 0.4.3 and Echelon theme 1.1.3 (echelon-registry#130); Conditor 0.10.33",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-08T10:37:28.726Z",
+      "updatedAt": "2026-12-08T10:37:37.000Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0095",
+      "title": "Folio registers only ef-print-document, but Conditor's Forma 1.x print page emits <forma-print-document>, so Folio's print.css element rules do not apply (seen with Folio 0.4.1 and 0.4.3; WI-0087 page)",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "captured",
+      "attachments": [],
+      "createdAt": "2026-12-08T10:49:50.514Z",
+      "updatedAt": "2026-12-08T10:49:50.514Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",

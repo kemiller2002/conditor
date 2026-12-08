@@ -147,6 +147,36 @@ let run (check: string -> bool -> unit) =
                         "WI-0055 a moved capability needs no further edit"
                         (WebPackageBinding.foundationsEdit "'folio' 0.3.0 -> 0.4.1:" root "folio" "0.3.0" "0.4.1" = Ok None))
 
+        // Folio 0.4.3 (echelon-registry#130) is a release asset Conditor's
+        // descriptor names too: a scaffolded 0.3.0 capability moves straight to
+        // it, and a capability already moved to 0.4.1 moves on from there.
+        for fromVersion in [ "0.3.0"; "0.4.1" ] do
+            withRepository (fun root ->
+                let path = Path.Combine(root, WebPackageBinding.FoundationsPath)
+                let source = JsonNode.Parse foundations
+
+                capabilityIn source "folio"
+                |> Option.iter (fun capability ->
+                    capability["version"] <- JsonValue.Create fromVersion
+                    capability["releaseArtifact"] <- JsonValue.Create(folioAsset fromVersion))
+
+                File.WriteAllText(path, (source |> Option.ofObj |> Option.map (fun node -> node.ToJsonString indented + "\n") |> Option.defaultValue ""))
+                let label = $"'folio' {fromVersion} -> 0.4.3:"
+
+                match WebPackageBinding.foundationsEdit label root "folio" fromVersion "0.4.3" with
+                | Ok(Some edit) ->
+                    match WebPackageBinding.applyFoundations edit with
+                    | Error problem -> check $"Folio {fromVersion} -> 0.4.3 foundations edit applies: {problem}" false
+                    | Ok() ->
+                        let folio = capabilityIn (JsonNode.Parse(File.ReadAllText path)) "folio"
+
+                        check
+                            $"Folio {fromVersion} -> 0.4.3 moves the foundations version and release asset to Conditor's 0.4.3 release asset"
+                            (folio |> Option.bind (fun capability -> stringIn capability "version") = Some "0.4.3"
+                             && folio |> Option.bind (fun capability -> stringIn capability "releaseArtifact") = Some(folioAsset "0.4.3"))
+                | Ok None -> check $"Folio {fromVersion} -> 0.4.3 plans a foundations edit" false
+                | Error problems -> check $"Folio {fromVersion} -> 0.4.3 plans a foundations edit: {joined problems}" false)
+
         // The protective intent: a value Conditor cannot prove is refused.
         let refused label (id: string) (mutate: JsonObject -> unit) (fromVersion: string) (toVersion: string) (needle: string) =
             withRepository (fun root ->

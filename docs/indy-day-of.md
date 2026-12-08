@@ -60,8 +60,12 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
   `repair` refuse with "Resolved identity for component '<id>' differs from
   the Conditor lock" until then: 0.10.24 changed forma and forma-workflow,
   0.10.25 changed echelon-theme (projects that declare the theme),
-  0.10.26, 0.10.28 and 0.10.29 change aegis (projects that declare Aegis), and
-  0.10.30 changes praxis (every project). It installs Praxis 3.26.0, which
+  0.10.26, 0.10.28 and 0.10.29 change aegis (projects that declare Aegis),
+  0.10.30 changes praxis (every project), and 0.10.33 changes praxis (every
+  project), forma, folio and echelon-theme (it qualifies Praxis 3.26.1, Forma
+  1.3.1, Folio 0.4.3 and the Echelon theme 1.1.3 from echelon-registry#130;
+  the preset keeps following echelon-current, which does not select them
+  yet). It installs Praxis 3.26.0, which
   presents its web and hub pages with Forma 1.0.1 and the Echelon theme 1.1.0,
   carries the requirements-preservation gate, admits compiled verification
   plans (`praxis inbox admit-plan`), records process evidence in the work
