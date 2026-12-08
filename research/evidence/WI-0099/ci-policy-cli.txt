@@ -1,0 +1,30 @@
+WI-0099: conditor ci-policy check against Praxis 3.27.0's fresh-init praxis-validation.yml and the four negative controls.
+Built from this branch (Release). Base main 8829ef4 reported the unmodified workflow as:
+  CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}` is per commit ... (exit 3)
+
+== fresh (unmodified Praxis 3.27.0 init praxis-validation.yml)
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+CI policy: PASS (1 workflows)
+exit 0
+
+== plain-sha
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.sha }}
+CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.sha }}` is per commit: every push runs in parallel and none is superseded (Rehearsal 6 starvation)
+CI policy: FAIL (1 findings in 1 workflows)
+exit 3
+== unconditioned
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ format('main-{0}', github.sha) }}
+CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ format('main-{0}', github.sha) }}` is per commit: every push runs in parallel and none is superseded (Rehearsal 6 starvation)
+CI policy: FAIL (1 findings in 1 workflows)
+exit 3
+== inverted
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref != 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}
+CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref != 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}` is per commit: every push runs in parallel and none is superseded (Rehearsal 6 starvation)
+CI policy: FAIL (1 findings in 1 workflows)
+exit 3
+== sha-fallback
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.sha }}
+CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.sha }}` is per commit: every push runs in parallel and none is superseded (Rehearsal 6 starvation)
+CI policy: FAIL (1 findings in 1 workflows)
+exit 3

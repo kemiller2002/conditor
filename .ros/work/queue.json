@@ -2232,6 +2232,27 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0099",
+      "title": "CIP-001: accept a concurrency group that is per commit only on main (GV-CI-BATCH-001), with github.ref as the per-ref fallback and cancellation off main; every other per-commit group still fails",
+      "description": "Praxis 3.27.0 init starter, Praxis and Aegis use the GV-CI-BATCH-001 group; conditor ci-policy check reports it as CIP-001. Resolves the decision captured as WI-0098.",
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-08T13:48:21.721Z",
+      "updatedAt": "2026-12-08T13:48:22.093Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }

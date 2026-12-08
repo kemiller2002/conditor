@@ -4,6 +4,26 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## Unreleased
+
+- **CIP-001 accepts a group that is per commit only on main**
+  (GV-CI-BATCH-001, WI-0099). The CI batching standard that Praxis 3.27.0's
+  `init` starter, Praxis and Aegis use validates every merge to main and never
+  cancels it, while pull-request and branch pushes share one cancelling group
+  per ref:
+  `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}`
+  with `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`. A fresh
+  `conditor init` with Praxis 3.27.0 now passes `conditor ci-policy check`.
+  - The group's only per-commit part must be selected by
+    `github.ref == 'refs/heads/<branch>' && … || github.ref`, and
+    `cancel-in-progress` must be `true` or
+    `${{ github.ref != 'refs/heads/<branch>' }}`, at workflow or job level.
+  - Every other per-commit group is still CIP-001: an unconditional
+    `github.sha`, a per-commit group off main, a main-conditioned group whose
+    fallback is not `github.ref` (a sha, nothing, or Rehearsal 6's `''` with
+    the ref elsewhere in the group), or one that does not cancel off main.
+    CIP-008 uses the same test; no other rule changes.
+
 ## 0.10.34
 
 - **Qualifies Praxis 3.27.0** (registered in echelon-registry#135), so

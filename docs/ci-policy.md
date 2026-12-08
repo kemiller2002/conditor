@@ -14,7 +14,7 @@ conditor ci-policy check [--target PATH] [--json]
 | Rule | Finding | Why |
 |---|---|---|
 | CIP-000 | A workflow, or a part of `on`, `concurrency` or a job's keys, that the check cannot read (anchors, aliases, merge keys, misplaced lines, a job or dispatch inputs written as a flow mapping) | The check fails closed and never passes what it did not read |
-| CIP-001 | A per-commit or per-run concurrency group (`github.sha`, `github['sha']`, `github.run_id`, …) in a push, pull-request, merge-group, `workflow_run` or `workflow_call` workflow, at workflow or job level | Every push runs in parallel and none is superseded. This was Rehearsal 6's root cause |
+| CIP-001 | A per-commit or per-run concurrency group (`github.sha`, `github['sha']`, `github.run_id`, …) in a push, pull-request, merge-group, `workflow_run` or `workflow_call` workflow, at workflow or job level. A group that is per commit only on main (GV-CI-BATCH-001) is accepted: its only per-commit part is `github.ref == 'refs/heads/<branch>' && … \|\| github.ref`, and `cancel-in-progress` is `true` or `${{ github.ref != 'refs/heads/<branch>' }}` | Every push runs in parallel and none is superseded. This was Rehearsal 6's root cause |
 | CIP-002 | A push or pull-request workflow without a workflow-level concurrency group | Superseded runs accumulate |
 | CIP-003 | A pull-request workflow whose `cancel-in-progress` is not `true` (an expression is accepted, but not `${{ false }}`) | Superseded pull-request runs keep running |
 | CIP-004 | A job-level `if:` containing `always()` (unless it also requires `!cancelled()`) or an un-negated `cancelled()` | The job starts even after the run is cancelled; use `!cancelled()` |

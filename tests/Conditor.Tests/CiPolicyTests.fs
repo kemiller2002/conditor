@@ -96,6 +96,79 @@ let run (check: string -> bool -> unit) =
     check "ci-policy: CIP-001 a per-run job group"
         (rules (safe.Replace("    timeout-minutes: 20\n", "    timeout-minutes: 20\n    concurrency:\n      group: build-${{ github.run_id }}\n")) = [ "CIP-001" ])
 
+    // WI-0099, GV-CI-BATCH-001: per commit only on main, one cancelling group
+    // per ref everywhere else.
+    let batchGroup =
+        "${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}"
+
+    let batchCancel = "${{ github.ref != 'refs/heads/main' }}"
+
+    let workflowGroup (group: string) (cancel: string) =
+        safe.Replace(
+            "concurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n",
+            $"concurrency:\n  group: {group}\n  cancel-in-progress: {cancel}\n"
+        )
+
+    let jobGroup (group: string) (cancel: string) =
+        safe.Replace(
+            "    timeout-minutes: 20\n",
+            $"    timeout-minutes: 20\n    concurrency:\n      group: {group}\n      cancel-in-progress: {cancel}\n"
+        )
+
+    check "ci-policy: WI-0099 the GV-CI-BATCH-001 workflow group passes" (rules (workflowGroup batchGroup batchCancel) = [])
+    check "ci-policy: WI-0099 the GV-CI-BATCH-001 job group passes" (rules (jobGroup batchGroup batchCancel) = [])
+
+    check "ci-policy: WI-0099 the GV-CI-BATCH-001 group passes with `cancel-in-progress: true`"
+        (rules (workflowGroup batchGroup "true") = [])
+
+    check "ci-policy: WI-0099 the GV-CI-BATCH-001 group on another default branch passes"
+        (rules (workflowGroup (batchGroup.Replace("refs/heads/main", "refs/heads/trunk")) (batchCancel.Replace("main", "trunk"))) = [])
+
+    check "ci-policy: WI-0099 the GV-CI-BATCH-001 shape is per commit, but only on main"
+        (CiPolicy.isPerCommit batchGroup
+         && CiPolicy.isPerCommitOnlyOnMain { Group = batchGroup; CancelInProgress = Some batchCancel; Line = 1 })
+
+    // Negative controls: every other per-commit group is still CIP-001.
+    let negative =
+        [ "a plain `${{ github.sha }}` group", "${{ github.sha }}", batchCancel
+          "`format('main-{0}', github.sha)` with no ref condition",
+          "${{ github.workflow }}-${{ format('main-{0}', github.sha) }}",
+          batchCancel
+          "the inverted condition (per commit off main)",
+          "${{ github.workflow }}-${{ github.ref != 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}",
+          batchCancel
+          "a main-conditioned sha with a sha fallback",
+          "${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.sha }}",
+          batchCancel
+          "a main-conditioned sha with no fallback",
+          "${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) }}",
+          batchCancel
+          "a main-conditioned sha with a constant fallback (Rehearsal 6's line 39 shape)",
+          "${{ github.workflow }}-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.sha) || '' }}",
+          batchCancel
+          "the GV-CI-BATCH-001 group plus an unconditional run id",
+          batchGroup + "-${{ github.run_id }}",
+          batchCancel
+          "the GV-CI-BATCH-001 group that cancels nothing off main",
+          batchGroup,
+          "false"
+          "the GV-CI-BATCH-001 group with cancellation keyed on another branch",
+          batchGroup,
+          "${{ github.ref != 'refs/heads/release' }}"
+          "the GV-CI-BATCH-001 group conditioned on a pull-request ref",
+          batchGroup.Replace("refs/heads/main", "refs/pull/1/merge"),
+          batchCancel ]
+
+    for name, group, cancel in negative do
+        check $"ci-policy: WI-0099 negative control, workflow level: {name} is CIP-001"
+            (rules (workflowGroup group cancel) |> List.contains "CIP-001")
+
+        check $"ci-policy: WI-0099 negative control, job level: {name} is CIP-001"
+            (rules (jobGroup group cancel) |> List.contains "CIP-001")
+
+    check "ci-policy: WI-0099 a GV-CI-BATCH-001 group with no cancel-in-progress is CIP-001 and CIP-003"
+        (rules (safe.Replace("${{ github.workflow }}-${{ github.ref }}", batchGroup).Replace("  cancel-in-progress: true\n", "")) = [ "CIP-001"; "CIP-003" ])
+
     check "ci-policy: a per-commit marker is found whatever its spacing" (CiPolicy.isPerCommit "x-${{github.SHA}}")
     check "ci-policy: a per-ref group is not per commit" (not (CiPolicy.isPerCommit "${{ github.workflow }}-${{ github.ref }}"))
 

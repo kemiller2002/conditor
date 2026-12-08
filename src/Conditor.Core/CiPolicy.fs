@@ -48,7 +48,10 @@ type CiPolicyReport =
 ///
 /// - CIP-000 a workflow this check cannot read (fails closed, never passes);
 /// - CIP-001 a per-commit concurrency group in a push or pull-request
-///   workflow, at workflow or job level (superseded runs pile up);
+///   workflow, at workflow or job level (superseded runs pile up), unless it
+///   is per commit only on main (GV-CI-BATCH-001: the per-commit part is
+///   selected only under `github.ref == 'refs/heads/<branch>'`, with
+///   `github.ref` as the fallback, and every other ref cancels in progress);
 /// - CIP-002 a push or pull-request workflow with no workflow-level group;
 /// - CIP-003 a pull-request workflow that does not cancel superseded runs;
 /// - CIP-004 a job-level `always()` or un-negated `cancelled()` (it runs
@@ -410,6 +413,60 @@ module CiPolicy =
         let n = normalized cancel
         n = "true" || (isExpression cancel && n <> "${{false}}")
 
+    /// The `${{ … }}` expressions in a normalized group, and the text outside them.
+    let private expressions (n: string) =
+        let matches = Text.RegularExpressions.Regex.Matches(n, @"\$\{\{(.*?)\}\}")
+
+        (matches |> Seq.map _.Groups[1].Value |> List.ofSeq,
+         Text.RegularExpressions.Regex.Replace(n, @"\$\{\{.*?\}\}", ""))
+
+    let private hasPerCommitMarker (text: string) = perCommitMarkers |> List.exists text.Contains
+
+    /// `github.ref == 'refs/heads/<branch>' && <per commit> || github.ref`,
+    /// normalized: the branch when the expression has exactly this shape.
+    let private mainOnlySelection (expression: string) =
+        let pattern =
+            @"^\(?(?:github\.ref=='refs/heads/(?<a>[^'&|]+)'|'refs/heads/(?<b>[^'&|]+)'==github\.ref)\)?&&(?<commit>[^&|]+)\|\|(?<fallback>[^&|]+)$"
+
+        let m = Text.RegularExpressions.Regex.Match(expression, pattern)
+
+        if m.Success
+           && hasPerCommitMarker m.Groups["commit"].Value
+           && m.Groups["fallback"].Value = "github.ref" then
+            Some(if m.Groups["a"].Success then m.Groups["a"].Value else m.Groups["b"].Value)
+        else
+            None
+
+    /// `true`, or `${{ github.ref != 'refs/heads/<branch>' }}`: superseded runs
+    /// on every other ref are cancelled.
+    let private cancelsOffBranch (branch: string) (cancel: string option) =
+        match cancel |> Option.map normalized with
+        | Some "true" -> true
+        | Some n ->
+            n = $"${{{{github.ref!='refs/heads/{branch}'}}}}"
+            || n = $"${{{{'refs/heads/{branch}'!=github.ref}}}}"
+        | None -> false
+
+    /// True when a group is per commit only on one branch (GV-CI-BATCH-001):
+    /// its only per-commit marker sits in
+    /// `github.ref == 'refs/heads/<branch>' && … || github.ref`, and every
+    /// other ref cancels its superseded runs. Main receives only merges, so
+    /// each merge is validated and never cancelled, while pull-request and
+    /// branch pushes share one cancelling group per ref.
+    let isPerCommitOnlyOnMain (concurrency: WorkflowConcurrency) =
+        let expressions, literal = expressions (normalized concurrency.Group)
+        let perCommit = expressions |> List.filter hasPerCommitMarker
+
+        match perCommit with
+        | [ expression ] when not (hasPerCommitMarker literal) ->
+            mainOnlySelection expression
+            |> Option.exists (fun branch -> cancelsOffBranch branch concurrency.CancelInProgress)
+        | _ -> false
+
+    /// A CIP-001 group: per commit, and not per commit only on main.
+    let private startsPerCommitRuns (concurrency: WorkflowConcurrency) =
+        isPerCommit concurrency.Group && not (isPerCommitOnlyOnMain concurrency)
+
     /// A job condition that runs in a cancelled run: `always()` (unless
     /// `!cancelled()` also holds) or a `cancelled()` that is not negated.
     let runsWhenCancelled (condition: string) =
@@ -443,13 +500,13 @@ module CiPolicy =
 
           if repeating then
               match workflow.Concurrency with
-              | Some c when isPerCommit c.Group ->
+              | Some c when startsPerCommitRuns c ->
                   yield at "CIP-001" c.Line $"concurrency group `{c.Group}` is per commit: every push runs in parallel and none is superseded (Rehearsal 6 starvation)"
               | _ -> ()
 
               for job in workflow.Jobs do
                   match job.Concurrency with
-                  | Some c when isPerCommit c.Group -> yield at "CIP-001" c.Line $"job `{job.Id}`: concurrency group `{c.Group}` is per commit"
+                  | Some c when startsPerCommitRuns c -> yield at "CIP-001" c.Line $"job `{job.Id}`: concurrency group `{c.Group}` is per commit"
                   | _ -> ()
 
           // CIP-003: superseded pull-request runs are cancelled.
@@ -464,7 +521,7 @@ module CiPolicy =
           // push cancel main's run.
           if pullRequests then
               match workflow.Concurrency with
-              | Some c when not (isPerCommit c.Group) && not (refMarkers |> List.exists (normalized c.Group).Contains) ->
+              | Some c when not (startsPerCommitRuns c) && not (refMarkers |> List.exists (normalized c.Group).Contains) ->
                   yield at "CIP-008" c.Line $"concurrency group `{c.Group}` is shared by every ref: a pull-request push cancels or queues main's run; key it on `github.ref`"
               | _ -> ()
 
