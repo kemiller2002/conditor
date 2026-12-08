@@ -2134,10 +2134,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-08T10:37:28.726Z",
-      "updatedAt": "2026-12-08T10:37:37.000Z",
+      "updatedAt": "2026-12-08T10:51:28.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
