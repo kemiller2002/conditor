@@ -2138,6 +2138,126 @@ let runKickoffSet1430 (check: string -> bool -> unit) =
                      |> Map.tryFind "src/engine/App.Engine.fsproj"
                      |> Option.exists (fun text -> text.Contains "<PackageReference Include=\"EchelonFoundry.Aegis.Core\" Version=\"2.0.2\" />")))
 
+/// The kickoff manifest moved to the 1.44.0 selections: limen-fsharp 0.9.1.
+let private kickoffComponents1440 =
+    kickoffComponents1430.Replace("""{"id":"limen-fsharp","version":"0.9.0"}""", """{"id":"limen-fsharp","version":"0.9.1"}""")
+
+/// echelon-current 1.44.0 (linux-x64), byte for byte what the Registry's own
+/// tools resolve for the approved cut (echelon-registry branch
+/// claude/echelon-current-1.44.0 at 2a04204, channels/echelon-current/linux-x64.json,
+/// sha256 80854f52...; set record sets/echelon-current/1.44.0.json sha256
+/// 26863788...): the approved 1.43.0 with only Fides 0.2.0 -> 0.3.0 (a
+/// release-asset NuGet library), Dokimos 0.11.1 -> 0.12.0 and Strata 0.1.1 ->
+/// 0.1.2 (native tools the workstation installs) and limen-fsharp 0.9.0 ->
+/// 0.9.1 (the release-asset NuGet feed that carries EchelonFoundry.Limen.Routing).
+/// None of the four has a Conditor component descriptor, so no descriptor
+/// qualifies a version here: Conditor installs them on Registry authority.
+let private echelonCurrent1440 =
+    Path.Combine(repositoryRoot, "tests", "fixtures", "registry", "echelon-current-1.44.0-linux-x64.json")
+
+let runKickoffSet1440 (check: string -> bool -> unit) =
+    if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
+        check "echelon-current 1.44.0 kickoff-set qualification (linux-x64 set) is skipped on this platform" true
+    else
+        let set = File.ReadAllBytes echelonCurrent1440
+
+        check "the vendored echelon-current 1.44.0 set is the Registry tools' resolution of the approved cut"
+            (sha256Hex set = "80854f5294ccf80c9b3607051e20b4e853c56510f5ff52046468ea3bac27d34a")
+
+        use document = JsonDocument.Parse set
+        let root = document.RootElement
+
+        let entry systemId =
+            root.GetProperty("components").EnumerateArray()
+            |> Seq.tryFind (fun c -> c.GetProperty("systemId").GetString() = systemId)
+
+        let selected systemId =
+            entry systemId |> Option.map (fun c -> c.GetProperty("version").GetString())
+
+        let digests systemId =
+            entry systemId
+            |> Option.map (fun c ->
+                c.GetProperty("artifacts").EnumerateArray()
+                |> Seq.map (fun a ->
+                    let text (name: string) = a.GetProperty(name).GetString() |> Option.ofObj |> Option.defaultValue ""
+                    text "name", text "sha256")
+                |> Map.ofSeq)
+            |> Option.defaultValue Map.empty
+
+        let selections =
+            [ "aegis"; "praxis"; "dokimos"; "percepta-semantic"; "ordo"; "forma"; "echelon-theme"; "arca"; "limen"; "folio"; "limen-fsharp"; "fides"; "strata" ]
+            |> List.map selected
+
+        check "1.44.0 selects Dokimos 0.12.0, limen-fsharp 0.9.1, Fides 0.3.0 and Strata 0.1.2 and keeps every other selection of 1.43.0"
+            (selections = [ Some "2.0.2"; Some "3.26.0"; Some "0.12.0"; Some "0.4.0"; Some "1.20.0"; Some "1.0.1"; Some "1.1.0"; Some "0.7.1"; Some "0.9.1"; Some "0.4.1"; Some "0.9.1"; Some "0.3.0"; Some "0.1.2" ])
+
+        check "1.44.0 selects the four limen-fsharp 0.9.1 packages at their release-asset digests"
+            (entry "limen-fsharp" |> Option.exists (fun c -> c.GetProperty("distributionClass").GetString() = "nuget-library")
+             && (let d = digests "limen-fsharp"
+                 d |> Map.tryFind "EchelonFoundry.Limen.Contract.0.9.1.nupkg" = Some "4d30d6e563b57163ff53a85a56537b924bbe757ae9b4e5ee36487d70613a73d2"
+                 && d |> Map.tryFind "EchelonFoundry.Limen.Guest.0.9.1.nupkg" = Some "58c3b32abc4ff8b0944c5c447ae74f0f971ec2885374dd5f8482acc4fa26993f"
+                 && d |> Map.tryFind "EchelonFoundry.Limen.Routing.0.9.1.nupkg" = Some "3aea16f67b43ef5edc2b7b55fea7b20f247d19d19ac5077064625b974ffb84ec"
+                 && d |> Map.tryFind "EchelonFoundry.Limen.Store.0.9.1.nupkg" = Some "816845b7aaf8578247e24fe92d6d02d500fa7ce762661fa5d8dffce949c1e696"))
+
+        check "1.44.0 selects the four Fides 0.3.0 packages at their release-asset digests"
+            (entry "fides" |> Option.exists (fun c -> c.GetProperty("distributionClass").GetString() = "nuget-library")
+             && (let d = digests "fides"
+                 d |> Map.tryFind "EchelonFoundry.Fides.0.3.0.nupkg" = Some "7fd9ccc9e322b1037872328921898a4a6951c2ef160954eccdd0d3638f51e945"
+                 && d |> Map.tryFind "EchelonFoundry.Fides.Arca.0.3.0.nupkg" = Some "72383596a71dd95e11ac5ae24db462c887f94ad14bda9d10e181a93452f86181"
+                 && d |> Map.tryFind "EchelonFoundry.Fides.Client.0.3.0.nupkg" = Some "a057e209304a8e1af344f01a83f4cbb47140de906eccac7499bf37385a2bb75c"
+                 && d |> Map.tryFind "EchelonFoundry.Fides.Hosting.0.3.0.nupkg" = Some "395fca1f9ecdd36db3931f3ceed39cb66ef3bae838e4cf8cad23dc9b63238a7f"))
+
+        check "none of the four systems 1.44.0 moves has a Conditor component descriptor"
+            ([ "fides"; "dokimos"; "strata"; "limen-fsharp" ] |> List.forall (fun id -> Registry.tryFind id |> Option.isNone))
+
+        check "1.44.0 records the verified-completion-attested pairing as enabled, with Dokimos 0.12.0"
+            (root.GetProperty("capabilities").EnumerateArray()
+             |> Seq.exists (fun c ->
+                 c.GetProperty("id").GetString() = "verified-completion-attested"
+                 && c.GetProperty("state").GetString() = "enabled"
+                 && c.GetProperty("requires").GetProperty("selected").GetString() = "0.12.0"))
+
+        match Workstation.ResolvedReleaseSets.loadFile "linux-x64" echelonCurrent1440 (sha256Hex set) with
+        | Error error -> check $"the workstation loads echelon-current 1.44.0: {error}" false
+        | Ok profile ->
+            let installed id = profile.Components |> List.tryFind (fun c -> c.Id = id)
+
+            check "the workstation installs Dokimos 0.12.0 and Strata 0.1.2 from 1.44.0 with their published linux-x64 asset digests"
+                (installed "dokimos"
+                 |> Option.exists (fun c ->
+                     c.Version = "0.12.0"
+                     && c.Tag = "dokimos-v0.12.0"
+                     && c.Assets |> Map.tryFind "linux-x64" |> Option.exists (fun asset -> Some asset.Sha256 = (digests "dokimos" |> Map.tryFind asset.Name)))
+                 && installed "strata"
+                    |> Option.exists (fun c ->
+                        c.Version = "0.1.2"
+                        && c.Tag = "v0.1.2"
+                        && c.Assets |> Map.tryFind "linux-x64" |> Option.exists (fun asset -> Some asset.Sha256 = (digests "strata" |> Map.tryFind asset.Name))))
+
+            check "the workstation keeps Praxis 3.26.0, percepta-semantic 0.4.0 and Ordo 1.20.0 from 1.43.0"
+                (installed "praxis" |> Option.exists (fun c -> c.Version = "3.26.0" && c.Tag = "v3.26.0")
+                 && installed "percepta-semantic" |> Option.exists (fun c -> c.Version = "0.4.0" && c.Tag = "percepta-semantic-v0.4.0")
+                 && installed "ordo" |> Option.exists (fun c -> c.Version = "1.20.0" && c.Tag = "v1.20.0"))
+
+            check "the workstation installs no native tool for Fides or limen-fsharp, NuGet libraries"
+                (installed "fides" |> Option.isNone && installed "limen-fsharp" |> Option.isNone)
+
+        check "the 1.44.0 kickoff manifest declares limen-fsharp 0.9.1 and no other limen-fsharp version"
+            (kickoffComponents1440.Contains """{"id":"limen-fsharp","version":"0.9.1"}"""
+             && not (kickoffComponents1440.Contains """{"id":"limen-fsharp","version":"0.9.0"}"""))
+
+        withTarget (fun target ->
+            match planUnderAuthority target set kickoffComponents1440 with
+            | Error errors -> check $"the kickoff manifest plans under echelon-current 1.44.0: {joined errors}" false
+            | Ok plan ->
+                check "under 1.44.0 the kickoff engine project references Limen.Routing 0.9.1 and keeps Aegis 2.0.2"
+                    (scaffoldFiles plan
+                     |> Map.tryFind "src/engine/App.Engine.fsproj"
+                     |> Option.exists (fun text ->
+                         text.Contains "<PackageReference Include=\"EchelonFoundry.Limen.Routing\" Version=\"0.9.1\" />"
+                         && text.Contains "<PackageReference Include=\"EchelonFoundry.Aegis.Core\" Version=\"2.0.2\" />"
+                         && not (text.Contains "Version=\"0.9.0\""))))
+
 let runRegistryDistribution (check: string -> bool -> unit) =
     if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
         check "Registry distribution scaffold fixtures (linux-x64 sets) are skipped on this platform" true

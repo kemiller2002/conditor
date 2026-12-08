@@ -61,11 +61,13 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
   the Conditor lock" until then: 0.10.24 changed forma and forma-workflow,
   0.10.25 changed echelon-theme (projects that declare the theme),
   0.10.26, 0.10.28 and 0.10.29 change aegis (projects that declare Aegis),
-  0.10.30 changes praxis (every project), and 0.10.33 changes praxis (every
+  0.10.30 changes praxis (every project), 0.10.33 changes praxis (every
   project), forma, folio and echelon-theme (it qualifies Praxis 3.26.1, Forma
   1.3.1, Folio 0.4.3 and the Echelon theme 1.1.3 from echelon-registry#130;
   the preset keeps following echelon-current, which does not select them
-  yet). It installs Praxis 3.26.0, which
+  yet), and 0.10.34 changes praxis (every project; it qualifies Praxis 3.27.0
+  from echelon-registry#135, which echelon-current does not select yet). It
+  installs Praxis 3.26.0, which
   presents its web and hub pages with Forma 1.0.1 and the Echelon theme 1.1.0,
   carries the requirements-preservation gate, admits compiled verification
   plans (`praxis inbox admit-plan`), records process evidence in the work

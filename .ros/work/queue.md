@@ -102,3 +102,6 @@
 | WI-0093 | CI: retry transient downloads in every job via a committed .curlrc (HTTP 618) | complete |  | medium |
 | WI-0094 | Qualify Praxis 3.26.1, Forma 1.3.1, Folio 0.4.3 and Echelon theme 1.1.3 (echelon-registry#130); Conditor 0.10.33 | complete |  | medium |
 | WI-0095 | Folio registers only ef-print-document, but Conditor's Forma 1.x print page emits <forma-print-document>, so Folio's print.css element rules do not apply (seen with Folio 0.4.1 and 0.4.3; WI-0087 page) | captured |  | medium |
+| WI-0096 | Qualify Praxis 3.27.0 (echelon-registry#135); Conditor 0.10.34 | complete |  | medium |
+| WI-0097 | conditor doctor reports COND-DOC-LIFECYCLE error 'NuGet feed actions must be executed by the Conditor installer, not the process runner' for any project declaring limen-fsharp (seen with 0.10.33 at echelon-current 1.43.0/limen-fsharp 0.9.0 and 1.44.0/0.9.1; WI-0096) | captured |  | medium |
+| WI-0098 | Praxis 3.27.0 init installs a praxis-validation.yml whose main runs are grouped per commit and never cancelled (praxis WI-0106); conditor ci-policy check reports it as CIP-001 on every fresh repository. Decide: exempt main-only per-commit groups in CIP-001 or ask Praxis to change the starter (WI-0096) | captured |  | medium |

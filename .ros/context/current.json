@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-08T10:51:28.000Z",
+  "updatedAt": "2026-12-08T13:40:22.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4425,6 +4425,63 @@
       },
       "completedAt": "2026-12-08T10:51:28.000Z",
       "conclusion": "Qualified all four versions; 1822 tests passed, 0 failed"
+    },
+    {
+      "id": "WI-0096",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "components/praxis.component.json"
+        },
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Compatibility.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/CurrentUpgradeTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/WebScaffoldTests.fs"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0096/conditor-tests.trx"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0096/release-verification-and-real-upgrade.txt"
+        }
+      ],
+      "updatedAt": "2026-12-08T13:40:22.000Z",
+      "telemetryExecutionIds": [
+        "EXE-20261208T132646433Z-acab9fa4"
+      ],
+      "latestCheckpoint": {
+        "id": "978a5951b238957a70d7c72b",
+        "recordedAt": "2026-12-08T13:40:20.000Z",
+        "executionId": "EXE-20261208T132646433Z-acab9fa4",
+        "repository": "conditor",
+        "branch": "claude/qualify-praxis-3.27.0",
+        "commit": "d5c66cb5b848c4f814906632b0d338e902335905",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/qualify-praxis-3.27.0",
+        "remoteCommit": "d5c66cb5b848c4f814906632b0d338e902335905",
+        "summary": "Qualified Praxis 3.27.0 (real upgrade from 1.43.0) and echelon-current 1.44.0 kickoff set; Conditor 0.10.34 requested",
+        "nextAction": "Complete WI-0096; coordinator reviews the PR",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-08T13:40:22.000Z"
     }
   ]
 }
