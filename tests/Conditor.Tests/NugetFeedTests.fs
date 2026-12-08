@@ -307,11 +307,35 @@ let private planning (check: string -> bool -> unit) =
             | Ok _ ->
                 check "init installs the feed from the release assets" (NugetFeed.verify target (release "0.1.0")).IsEmpty
 
+        // WI-0097: doctor proves the feed in process, as verify does, instead
+        // of handing the installer-owned action to the process runner.
+        let feedDiagnosis () =
+            match Manifest.load manifestPath with
+            | Error _ -> []
+            | Ok manifest ->
+                (Doctor.inspect target manifestPath manifest).Findings
+                |> List.filter (fun finding -> finding.Code = "COND-DOC-LIFECYCLE" && finding.Area = "arca")
+
+        check
+            "doctor proves an established feed without the process runner (WI-0097)"
+            (match feedDiagnosis () with
+             | [ finding ] -> finding.Severity = Doctor.Info && finding.Detail = "arca 0.1.0 NuGet feed verified."
+             | _ -> false)
+
         match Manifest.load manifestPath |> Result.bind (Planner.create target Verify) with
         | Error errors -> check $"""verify plans: {String.concat "; " errors}""" false
         | Ok plan ->
             check "verify only proves the feed" (plan.Actions |> List.map _.Kind = [ NugetFeedVerify ])
             File.Delete(Path.Combine(target, "vendor/nuget/EchelonFoundry.Arca.Core.0.1.0.nupkg"))
+
+            check
+                "doctor reports a missing vendored package as a lifecycle error (WI-0097)"
+                (match feedDiagnosis () with
+                 | [ finding ] ->
+                     finding.Severity = Doctor.Error
+                     && finding.Detail.Contains "EchelonFoundry.Arca.Core.0.1.0.nupkg is missing"
+                     && not (finding.Detail.Contains "process runner")
+                 | _ -> false)
 
             match Installer.execute target manifestPath plan with
             | Error errors -> check "verify fails when a package is missing" (errors |> List.exists (fun error -> error.Contains "is missing"))

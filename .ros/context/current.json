@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-08T13:40:22.000Z",
+  "updatedAt": "2026-12-08T17:23:59.744Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4482,6 +4482,39 @@
         }
       },
       "completedAt": "2026-12-08T13:40:22.000Z"
+    },
+    {
+      "id": "WI-0100",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-12-08T17:23:56.497Z",
+      "telemetryExecutionIds": [
+        "EXE-20261208T172357318Z-ae726222"
+      ]
+    },
+    {
+      "id": "WI-0097",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-12-08T17:23:58.117Z",
+      "telemetryExecutionIds": [
+        "EXE-20261208T172359044Z-2c9529fa"
+      ]
+    },
+    {
+      "id": "WI-0098",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-12-08T17:23:59.744Z",
+      "telemetryExecutionIds": [
+        "EXE-20261208T172400503Z-2fc262b0"
+      ]
     }
   ]
 }

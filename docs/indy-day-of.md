@@ -8,7 +8,7 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
 
 - Install the Conditor release that contains `conditor requirements import`
   and `conditor supervise` (0.6.0 or later).
-- Install Praxis 3.26.0, Ordo 1.20.0 and percepta-repo 0.1.0 on the day-of
+- Install Praxis 3.27.1, Ordo 1.20.0 and percepta-repo 0.1.0 on the day-of
   host. These are the versions the preset pins.
 - Install the kickoff release set's native host tools from the Registry set
   (Indy-init OD-INDY-8, `DF-CON-2026-A007`). Use the approved kickoff version
@@ -17,9 +17,21 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
   `channel.json`:
   `conditor workstation plan --resolved-set <set> --resolved-set-sha256 <sha>`,
   then `conditor workstation apply ... --authorize <digest>`.
-  The kickoff set is echelon-current 1.43.0, once the Registry owner
-  approves it after Conditor qualifies it (1.42.0 is the approved set until
-  then). Against 1.42.0 it moves Praxis 3.25.0 -> 3.26.0 (the web and hub
+  The kickoff set is echelon-current 1.45.0 (echelon-registry#139), once
+  the Registry owner records the approval after Conditor qualifies it (1.44.0
+  is the approved set until then). Against 1.44.0 it moves Praxis 3.26.0 ->
+  3.27.1 (a fresh `init` installs a `praxis-validation.yml` that groups `main`
+  per ref and passes `conditor ci-policy check`; a repository Praxis 3.27.0
+  initialized keeps its per-commit group through `praxis upgrade` until its
+  `concurrency.group` is changed by hand to
+  `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`,
+  GV-CI-BATCH-001 1.1.0), Dokimos 0.12.0 -> 0.13.0, Forma 1.0.1 -> 1.3.1,
+  Folio 0.4.1 -> 0.4.3 (license MIT -> PolyForm Noncommercial 1.0.0) and the
+  Echelon theme 1.1.0 -> 1.1.3. The preset declares Praxis 3.27.1, Forma
+  1.3.1, the theme 1.1.3 and Folio 0.4.3 (Conditor 0.10.35); a project on
+  1.44.0 moves with `conditor upgrade --current`. 1.44.0 moved Fides,
+  Dokimos 0.11.1 -> 0.12.0, Strata and limen-fsharp, none of them a
+  preset component. 1.43.0 moved Praxis 3.25.0 -> 3.26.0 (the web and hub
   pages are presented with Forma 1.0.1 and the Echelon theme 1.1.0, and
   `praxis foundations verify` recognises `forma-` markup) and Arca 0.7.0 ->
   0.7.1 (rebuilt against Aegis 2.0.2, public API unchanged; Arca is not a
@@ -65,9 +77,12 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
   project), forma, folio and echelon-theme (it qualifies Praxis 3.26.1, Forma
   1.3.1, Folio 0.4.3 and the Echelon theme 1.1.3 from echelon-registry#130;
   the preset keeps following echelon-current, which does not select them
-  yet), and 0.10.34 changes praxis (every project; it qualifies Praxis 3.27.0
-  from echelon-registry#135, which echelon-current does not select yet). It
-  installs Praxis 3.26.0, which
+  yet), 0.10.34 changes praxis (every project; it qualifies Praxis 3.27.0
+  from echelon-registry#135, which echelon-current never selected), and
+  0.10.35 changes praxis (every project; it qualifies Praxis 3.27.1, which
+  echelon-current 1.45.0 selects). It installs Praxis 3.27.1, which adds
+  completion-evidence integrity (praxis#324) and the per-ref starter
+  workflow (praxis#326) to 3.26.0, which
   presents its web and hub pages with Forma 1.0.1 and the Echelon theme 1.1.0,
   carries the requirements-preservation gate, admits compiled verification
   plans (`praxis inbox admit-plan`), records process evidence in the work
@@ -79,7 +94,7 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
   and per obligation acceptance contract, and records opt-in decision events
   (`ordo.decision-event/1`: `ordo ecir recognize --events FILE` or
   `ORDO_DECISION_EVENTS`, and `ordo events record-execution`,
-  `record-verification` and `summarize`); and Dokimos 0.11.1, which attested
+  `record-verification` and `summarize`); and Dokimos 0.13.0, which attested
   verified completion with Praxis 3.17.0 and later needs, which adds evidence
   reuse (`dokimos evidence plan`), whose release checkpoint refuses reuse
   (`--checkpoint release`, mandatory final verification), and which turns
