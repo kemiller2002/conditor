@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-08T13:48:22.421Z",
+  "updatedAt": "2026-12-08T13:52:54.127Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4486,13 +4486,44 @@
     {
       "id": "WI-0099",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-08T13:48:22.421Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/CiPolicy.fs"
+        },
+        {
+          "type": "tests",
+          "path": "research/evidence/WI-0099/conditor-tests.trx"
+        }
+      ],
+      "updatedAt": "2026-12-08T13:52:54.127Z",
       "telemetryExecutionIds": [
         "EXE-20261208T134823220Z-5ee8790a"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "3c0e38ba7f987cf9873cd39b",
+        "recordedAt": "2026-12-08T13:52:52.006Z",
+        "executionId": "EXE-20261208T134823220Z-5ee8790a",
+        "repository": "conditor",
+        "branch": "claude/cip-001-main-per-commit",
+        "commit": "8380f9ba30be05eaf2cd778d793d747ebe11223b",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/cip-001-main-per-commit",
+        "remoteCommit": "8380f9ba30be05eaf2cd778d793d747ebe11223b",
+        "summary": "CIP-001/CIP-008 accept the GV-CI-BATCH-001 main-only per-commit group; 26 new checks incl. negative controls; suite 1863 pass / 0 fail; Praxis 3.27.0 fresh praxis-validation.yml passes ci-policy check",
+        "nextAction": "Complete WI-0099; owner decides whether the exemption is acceptable given Rehearsal 6's main per-commit root cause (see PR)",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-08T13:52:54.127Z",
+      "conclusion": "CIP-001 accepts only the main-only per-commit shape; negative controls still fail"
     }
   ]
 }

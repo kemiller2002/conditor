@@ -2239,10 +2239,10 @@
       "description": "Praxis 3.27.0 init starter, Praxis and Aegis use the GV-CI-BATCH-001 group; conditor ci-policy check reports it as CIP-001. Resolves the decision captured as WI-0098.",
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-08T13:48:21.721Z",
-      "updatedAt": "2026-12-08T13:48:22.093Z",
+      "updatedAt": "2026-12-08T13:52:54.127Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
