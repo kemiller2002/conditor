@@ -835,8 +835,11 @@ let runOptIn (check: string -> bool -> unit) =
 /// 1.29.0 selects 3.22.0, 1.31.0 selects 3.23.0, 1.33.0 selects 3.24.0, 1.36.0 selects 3.25.0 and 1.43.0 selects 3.26.0: each is
 /// planned as an embedded-qualified-lifecycle transition from the 3.7.2 that
 /// 1.13.0 selected and from its predecessor, through the real planner over a resolved
-/// set shaped like the Registry's praxis entry. A version Conditor has not
-/// qualified is still refused with the native-change reason.
+/// set shaped like the Registry's praxis entry. 3.26.1 (registered in
+/// echelon-registry#130, not yet selected by echelon-current) is planned from
+/// 3.26.0 the same way, so a set that selects it can move a repository. A
+/// version Conditor has not qualified is still refused with the native-change
+/// reason.
 let runPraxisQualification (check: string -> bool -> unit) =
     if OperatingSystem.IsWindows() then
         check "praxis qualification fixture is skipped on Windows" true
@@ -894,7 +897,7 @@ let runPraxisQualification (check: string -> bool -> unit) =
             | Error errors -> Error errors
             | Ok manifest -> CurrentUpgrade.preview target manifestPath manifest resolvedPath (sha256File resolvedPath) (context home mirror) probe
 
-        for fromVersion, toVersion in [ "3.7.2", "3.10.0"; "3.10.0", "3.11.0"; "3.7.2", "3.11.0"; "3.11.0", "3.12.0"; "3.12.0", "3.14.0"; "3.12.0", "3.16.0"; "3.14.0", "3.16.0"; "3.16.0", "3.20.0"; "3.20.0", "3.21.0"; "3.21.0", "3.22.0"; "3.22.0", "3.23.0"; "3.23.0", "3.24.0"; "3.24.0", "3.25.0"; "3.25.0", "3.26.0" ] do
+        for fromVersion, toVersion in [ "3.7.2", "3.10.0"; "3.10.0", "3.11.0"; "3.7.2", "3.11.0"; "3.11.0", "3.12.0"; "3.12.0", "3.14.0"; "3.12.0", "3.16.0"; "3.14.0", "3.16.0"; "3.16.0", "3.20.0"; "3.20.0", "3.21.0"; "3.21.0", "3.22.0"; "3.22.0", "3.23.0"; "3.23.0", "3.24.0"; "3.24.0", "3.25.0"; "3.25.0", "3.26.0"; "3.26.0", "3.26.1"; "3.25.0", "3.26.1" ] do
             match preview fromVersion toVersion with
             | Error errors ->
                 let details = String.concat "; " errors
@@ -911,7 +914,7 @@ let runPraxisQualification (check: string -> bool -> unit) =
         // and 1.26.0 moves 3.16.0 straight to 3.20.0; 1.28.0 moves 3.20.0 to 3.21.0
         // 1.29.0 moves 3.21.0 to 3.22.0, 1.31.0 moves 3.22.0 to 3.23.0, 1.33.0
         // moves 3.23.0 to 3.24.0, 1.36.0 moves 3.24.0 to 3.25.0 and 1.43.0
-        // moves 3.25.0 to 3.26.0.
+        // moves 3.25.0 to 3.26.0; 3.26.1 is qualified ahead of its selection.
         for unreviewed in [ "3.13.0"; "3.15.0"; "3.17.0"; "3.18.0"; "3.19.0" ] do
             let refused = preview "3.12.0" unreviewed
 
@@ -919,3 +922,12 @@ let runPraxisQualification (check: string -> bool -> unit) =
                 $"--current still refuses Praxis {unreviewed}, which this Conditor build has not qualified"
                 (let refusals = match refused with | Error errors -> errors | Ok plan -> plan.Refusals
                  refusals |> List.exists (fun error -> error.Contains $"'praxis' 3.12.0 -> {unreviewed} is a native change" && error.Contains "has not qualified that exact lifecycle version"))
+
+        // The patch after 3.26.1 has not been reviewed: qualifying 3.26.1
+        // does not qualify its line.
+        let refusedPatch = preview "3.26.1" "3.26.2"
+
+        check
+            "--current refuses Praxis 3.26.2 from 3.26.1, which this Conditor build has not qualified"
+            (let refusals = match refusedPatch with | Error errors -> errors | Ok plan -> plan.Refusals
+             refusals |> List.exists (fun error -> error.Contains "'praxis' 3.26.1 -> 3.26.2 is a native change" && error.Contains "has not qualified that exact lifecycle version"))

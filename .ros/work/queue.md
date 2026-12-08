@@ -100,3 +100,5 @@
 | WI-0091 | install.sh: retry transient release-asset download errors (HTTP 618) | complete |  | medium |
 | WI-0092 | Request Conditor 0.10.32: install.sh retries transient downloads (WI-0091) | complete |  | medium |
 | WI-0093 | CI: retry transient downloads in every job via a committed .curlrc (HTTP 618) | complete |  | medium |
+| WI-0094 | Qualify Praxis 3.26.1, Forma 1.3.1, Folio 0.4.3 and Echelon theme 1.1.3 (echelon-registry#130); Conditor 0.10.33 | complete |  | medium |
+| WI-0095 | Folio registers only ef-print-document, but Conditor's Forma 1.x print page emits <forma-print-document>, so Folio's print.css element rules do not apply (seen with Folio 0.4.1 and 0.4.3; WI-0087 page) | captured |  | medium |

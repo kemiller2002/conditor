@@ -1,0 +1,89 @@
+WI-0094 qualification evidence (captured 2026-12-08, linux-x64, this branch's Conditor build)
+
+== Release artifacts: sha256 of the downloaded bytes, and the release's own checksum line
+eab0c9ec4643c479cc518677c3e4db5c47703511ffa80cf6cb05a394dd8f4f4d  praxis_praxis-linux-x64.tar.gz
+18ca14fbb08d9fe09c233adbf2e712ecf05ea11a6a06418cd6ea37fb4ea27c04  forma_echelon-foundry-design-system-1.3.1.tgz
+e5a30bce399602bc9b7f3d8f9940bf7297f9b7ddbbca09825f35bc3aad279518  folio_echelon-foundry-print-components-0.4.3.tgz
+997e4154c1560ea26153116ff99fd20519842714d7daecec2d4a494d5c1a0a00  echelon-design-system_echelon-foundry-echelon-theme-1.1.3.tgz
+-- praxis v3.26.1 native-checksums.txt:
+eab0c9ec4643c479cc518677c3e4db5c47703511ffa80cf6cb05a394dd8f4f4d  praxis-linux-x64.tar.gz
+-- folio v0.4.3 checksums.txt:
+e5a30bce399602bc9b7f3d8f9940bf7297f9b7ddbbca09825f35bc3aad279518  echelon-foundry-print-components-0.4.3.tgz
+-- echelon-design-system v1.1.3 checksums.txt:
+997e4154c1560ea26153116ff99fd20519842714d7daecec2d4a494d5c1a0a00  echelon-foundry-echelon-theme-1.1.3.tgz
+-- forma v1.3.1 (no tarball checksum file): npm registry dist for @echelon-foundry/design-system@1.3.1 vs the downloaded release asset
+   npm integrity sha512-3ecrIZJ6DcDlOGnXJlmBfY02sXsDK3C7dMxQcgaDBVaPsx0ca/pyKYVXiK0RnAKSTNy034g84/YAgCElZ0LjSg== shasum 1b9834aded617db2fe58ce9ab9f9a6b73abedefe gitHead 598702c9821e8b142670368ef5949ccf8901e256
+   asset   sha512-3ecrIZJ6DcDlOGnXJlmBfY02sXsDK3C7dMxQcgaDBVaPsx0ca/pyKYVXiK0RnAKSTNy034g84/YAgCElZ0LjSg== shasum 1b9834aded617db2fe58ce9ab9f9a6b73abedefe
+-- echelon-theme 1.1.3 in-package dist/checksums.txt: 24 entries, all OK
+
+== Released Conditor v0.10.32 refuses the versions (conditor plan on the fresh-authority repository)
+Component 'praxis' version '3.26.1' is not qualified by this Conditor compatibility graph. Qualified versions: 3.1.3, 3.1.4, 3.10.0, 3.11.0, 3.12.0, 3.14.0, 3.16.0, 3.20.0, 3.21.0, 3.22.0, 3.23.0, 3.24.0, 3.25.0, 3.26.0, 3.6.0, 3.7.1, 3.7.2.
+Component 'forma' version '1.3.1' is not qualified by this Conditor compatibility graph. Qualified versions: 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.13.1, 0.14.0, 0.2.0, 0.3.0, 0.4.1, 0.5.0, 0.6.1, 0.9.0, 1.0.1.
+Component 'folio' version '0.4.3' is not qualified by this Conditor compatibility graph. Qualified versions: 0.3.0, 0.4.0, 0.4.1.
+Component 'echelon-theme' version '1.1.3' is not qualified by this Conditor compatibility graph. Qualified versions: 1.0.0, 1.1.0.
+
+== Candidate set tests/fixtures/qualification/echelon-registry-130-candidate-linux-x64.json sha256 c6dcdd66...: echelon-current 1.43.0 with praxis/forma/folio/echelon-theme replaced from the echelon-registry#130 release records
+
+== conditor upgrade --current --check (repository initialized with this build on echelon-current 1.43.0, npm-installed)
+Current upgrade plan: echelon-current@1.43.0
+  target set: sha256:c6dcdd665427015c75d780b854dcf11e29731ce2854b27c300185bb0971db809
+  manifest:   sha256:c0fe5d9682ce1964e90b7e29cd223b88aee1d79e94884cb1dfc219df45010341
+  version transitions:
+    praxis: 3.26.0 -> 3.26.1 [embedded-qualified-lifecycle]
+    forma: 1.0.1 -> 1.3.1 [web-package-binding]
+    folio: 0.4.1 -> 0.4.3 [web-package-binding]
+    echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding]
+  workstation effects: 4 (nested plan sha256:45b8f39f8fa128e043896e989e1a557fea7f3c63e0f617023e2aaa5485022620)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+     2. DOWNLOAD     ~/.conditor/cache/praxis/3.26.1/praxis-linux-x64.tar.gz :: file ~/.conditor/cache/praxis/3.26.1/praxis-linux-x64.tar.gz has sha256:eab0c9ec4643c479cc518677c3e4db5c47703511ffa80cf6cb05a394dd8f4f4d
+     3. CREATE       ~/.local/share/echelon/praxis/3.26.1 :: directory ~/.local/share/echelon/praxis/3.26.1 contains praxis
+     4. CREATE       ~/.local/bin/praxis :: `~/.local/bin/praxis --version` exits 0 and reports 3.26.1
+  repository lifecycle upgrades: none
+  qualified legacy lifecycle upgrades:
+    praxis: 3.26.0 -> 3.26.1 via praxis
+  web-package bindings:
+    echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding] @echelon-foundry/echelon-theme@https://github.com/kemiller2002/echelon-design-system/releases/download/v1.1.3/echelon-foundry-echelon-theme-1.1.3.tgz (package sha256:997e4154c1560ea26153116ff99fd20519842714d7daecec2d4a494d5c1a0a00; qualified exact)
+      <scratch>/app: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/echelon-theme@https://github.com/kemiller2002/echelon-design-system/releases/download/v1.1.3/echelon-foundry-echelon-theme-1.1.3.tgz
+    folio: 0.4.1 -> 0.4.3 [web-package-binding] @echelon-foundry/print-components@https://github.com/kemiller2002/folio/releases/download/v0.4.3/echelon-foundry-print-components-0.4.3.tgz (package sha256:e5a30bce399602bc9b7f3d8f9940bf7297f9b7ddbbca09825f35bc3aad279518; qualified exact)
+      <scratch>/app: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/print-components@https://github.com/kemiller2002/folio/releases/download/v0.4.3/echelon-foundry-print-components-0.4.3.tgz
+      .echelon/foundations.json: capability folio 0.4.1 -> 0.4.3 (sha256:5cd86f8e79effc876d83f278aee87b26a0bd6cf906a1818abb15f22f05b99caa)
+    forma: 1.0.1 -> 1.3.1 [web-package-binding] @echelon-foundry/design-system@https://github.com/kemiller2002/forma/releases/download/v1.3.1/echelon-foundry-design-system-1.3.1.tgz (package sha256:18ca14fbb08d9fe09c233adbf2e712ecf05ea11a6a06418cd6ea37fb4ea27c04; qualified exact)
+      <scratch>/app: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/design-system@https://github.com/kemiller2002/forma/releases/download/v1.3.1/echelon-foundry-design-system-1.3.1.tgz
+      .echelon/foundations.json: capability forma 1.0.1 -> 1.3.1 (sha256:5cd86f8e79effc876d83f278aee87b26a0bd6cf906a1818abb15f22f05b99caa)
+  foundations capabilities moved with their transitions:
+    .echelon/foundations.json: praxis 3.26.0 -> 3.26.1 (sha256:5cd86f8e79effc876d83f278aee87b26a0bd6cf906a1818abb15f22f05b99caa)
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:e21385a2a1e9a16fac5f111dc7ae448de2f2b5a44e14b6fef3d8ba39e9787104
+Authorize exactly this current selection with: conditor upgrade --current --target "<scratch>/app" --resolved-set "<scratch>/candidate-linux-x64.json" --resolved-set-sha256 c6dcdd665427015c75d780b854dcf11e29731ce2854b27c300185bb0971db809 --authorize sha256:e21385a2a1e9a16fac5f111dc7ae448de2f2b5a44e14b6fef3d8ba39e9787104
+
+== conditor upgrade --current --authorize (real downloads; real npm)
+Current upgrade completed: praxis, forma, folio, echelon-theme
+  authority: <scratch>/app/.conditor/authority/resolved-release-set.json
+  lock:      <scratch>/app/.conditor/lock.json
+  second-plan version drift: none
+
+== after the upgrade
+praxis 3.26.1
+  "version": "1.3.1",
+  "version": "0.4.3",
+  "version": "1.1.3",
+Project: qual-app
+Components:
+  praxis@3.26.1
+  limen@0.9.1
+  forma@1.3.1
+  folio@0.4.3
+  echelon-theme@1.1.3
+Checks:
+  [ok] lock: current and matches conditor.json
+  [ok] requirements: 0 pinned governing artifact(s) current
+  [ok] components: 5 declared component(s) verified
+  [info] execution: disabled by conditor.json
+"healthy": true
+scaffold browser smoke (npx playwright test, Chromium): 3 passed on the upgraded repository, and on fresh init at Praxis 3.26.1/Forma 1.3.1/Folio 0.4.3/theme 1.1.3 with and without registryAuthority
+
+== Praxis 3.26.1 plain-HTML Forma class probe (praxis foundations verify --json)
+3.26.0: passed= False [('forma', 'used=', False, 'passed=', False)]
+3.26.1: passed= True [('forma', 'used=', True, 'passed=', True)]
+
+== The new CI job script (echelon-registry-130-qualification) run locally: exit 0

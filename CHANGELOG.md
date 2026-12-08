@@ -4,6 +4,33 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## 0.10.33
+
+- **Qualifies Praxis 3.26.1, Forma 1.3.1, Folio 0.4.3 and the Echelon theme
+  1.1.3** (registered in echelon-registry#130), so REG-RU-007 lets
+  echelon-current select them. Each is an exact qualification, checked against
+  the release's checksums and exercised through a real `upgrade --current`
+  from the echelon-current 1.43.0 versions (WI-0094):
+  - Praxis 3.26.1 is a patch: `praxis foundations verify` adds a report-only
+    reliability declaration check and recognises plain-HTML Forma classes. The
+    lifecycle commands, `provides` and `release.json` compatibility are
+    unchanged. It is an embedded qualified lifecycle target from 3.26.0.
+  - Forma 1.3.1 adds classes, patterns, icons and `./custom-media.css` since
+    1.0.1 and removes or renames nothing (QD-004), so 1.0.1 -> 1.3.1 crosses no
+    breaking boundary. 1.0.2 to 1.3.0 stay unqualified.
+  - Folio 0.4.3 adapts its Forma icon tools to the Forma 1.x `forma-`
+    namespace and records its version in `window.__ECHELON_RUNTIME__`. Its
+    licence is now PolyForm-Noncommercial-1.0.0 (0.4.1: MIT). Its release
+    asset is in the descriptor, so a scaffold and a foundations
+    `releaseArtifact` move to it.
+  - The Echelon theme 1.1.3 corrects colours to WCAG AA. Its files, exports and
+    load order are unchanged from 1.1.0. 1.1.1 and 1.1.2 stay unqualified.
+- **Re-lock after installing.** The praxis, forma, folio and echelon-theme
+  descriptors change, so run `conditor init` once in an existing project.
+  Versions do not change.
+- The indy-init preset keeps following echelon-current, which does not select
+  these versions yet. The defaults are unchanged.
+
 ## 0.10.32
 
 - **The bootstrap retries transient downloads.** `scripts/install.sh` fetched
