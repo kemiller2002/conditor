@@ -4654,7 +4654,27 @@
       "updatedAt": "2026-12-10T07:35:29.517Z",
       "telemetryExecutionIds": [
         "EXE-20261210T073530372Z-4d7fe9e0"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "59cbd31fb7d506749c90c8eb",
+        "recordedAt": "2026-12-10T07:35:39.358Z",
+        "executionId": "EXE-20261210T073530372Z-4d7fe9e0",
+        "repository": "conditor",
+        "branch": "claude/qualify-praxis-3.27.1",
+        "commit": "90269a79270ffd622466bfd1a410b012cf6ab915",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/qualify-praxis-3.27.1",
+        "remoteCommit": "90269a79270ffd622466bfd1a410b012cf6ab915",
+        "summary": "Per-ref literal fixed; local reproduction of the step passes; awaiting GitHub run",
+        "nextAction": "Complete once echelon-registry-139-qualification passes on GitHub",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      }
     }
   ]
 }
