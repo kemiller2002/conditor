@@ -106,3 +106,4 @@
 | WI-0097 | conditor doctor reports COND-DOC-LIFECYCLE error 'NuGet feed actions must be executed by the Conditor installer, not the process runner' for any project declaring limen-fsharp (seen with 0.10.33 at echelon-current 1.43.0/limen-fsharp 0.9.0 and 1.44.0/0.9.1; WI-0096) | complete |  | medium |
 | WI-0098 | Praxis 3.27.0 init installs a praxis-validation.yml whose main runs are grouped per commit and never cancelled (praxis WI-0106); conditor ci-policy check reports it as CIP-001 on every fresh repository. Decide: exempt main-only per-commit groups in CIP-001 or ask Praxis to change the starter (WI-0096) | complete |  | medium |
 | WI-0100 | Qualify Praxis 3.27.1 and the echelon-current 1.45.0 kickoff set (echelon-registry#139); Conditor 0.10.35 | complete |  | medium |
+| WI-0101 | echelon-registry-139-qualification: Actions evaluated the per-ref group literal inside the run script, so the CIP-001 grep could not match on GitHub | ready |  | medium |

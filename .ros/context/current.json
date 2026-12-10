@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-08T17:28:55.089Z",
+  "updatedAt": "2026-12-10T07:35:29.517Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4644,6 +4644,17 @@
       },
       "completedAt": "2026-12-08T17:28:55.089Z",
       "conclusion": "CIP-001 stays and Praxis conformed: 3.27.1's init starter groups main per ref (praxis#326); Conditor #155, which would have exempted per-commit main groups, was closed unmerged. A fresh init at 3.27.1 passes conditor ci-policy check; repositories initialized with 3.27.0 change concurrency.group by hand (GV-CI-BATCH-001 1.1.0)."
+    },
+    {
+      "id": "WI-0101",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-12-10T07:35:29.517Z",
+      "telemetryExecutionIds": [
+        "EXE-20261210T073530372Z-4d7fe9e0"
+      ]
     }
   ]
 }

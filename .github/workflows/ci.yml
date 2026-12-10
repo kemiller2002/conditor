@@ -2479,7 +2479,9 @@ jobs:
           manifest() {
             echo "{\"schemaVersion\":1,\"name\":\"qual-app\",\"components\":[{\"id\":\"praxis\",\"version\":\"$1\"},{\"id\":\"limen\",\"version\":\"0.9.1\"},{\"id\":\"forma\",\"version\":\"1.0.1\"},{\"id\":\"folio\",\"version\":\"0.4.1\"},{\"id\":\"echelon-theme\",\"version\":\"1.1.0\"}],\"requirements\":[],\"execution\":{\"enabled\":false},\"scaffold\":{\"kind\":\"fsharp-limen-web\",\"name\":\"Qual App\"},\"registryAuthority\":{\"kind\":\"resolved-release-set\",\"path\":\".conditor/authority/resolved-release-set.json\",\"sha256\":\"$2\"}}"
           }
-          per_ref='group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}'
+          # Actions evaluates every dollar-brace expression in a run script before bash sees it,
+          # so the literal is assembled from '$' and '{{' to survive as text.
+          per_ref='group: $''{{ github.workflow }}-$''{{ github.event_name }}-$''{{ github.ref }}'
           # 1. A repository initialized on echelon-current 1.44.0 (Praxis 3.26.0) moves
           #    to 3.27.1 through upgrade --current from the real release bytes.
           home="$RUNNER_TEMP/qual-home"; mkdir -p "$home"

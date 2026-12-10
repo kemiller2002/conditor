@@ -2253,6 +2253,27 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0101",
+      "title": "echelon-registry-139-qualification: Actions evaluated the per-ref group literal inside the run script, so the CIP-001 grep could not match on GitHub",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-10T07:35:25.035Z",
+      "updatedAt": "2026-12-10T07:35:29.212Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }
