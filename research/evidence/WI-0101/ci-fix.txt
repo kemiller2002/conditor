@@ -5,3 +5,8 @@ Fix: per_ref is assembled from '$' and '{{' so the run script contains no expres
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
 grep -Fx of that literal against a real Praxis 3.27.1 fresh-init praxis-validation.yml: 1 match
 raw expression occurrences of the group in ci.yml after the fix: 0
+
+CI verification on head bffd8017d22816e2dcbcb47cc8243b49326d9685 (2026-12-10):
+43/43 check runs succeeded.
+echelon-registry-139-qualification: https://github.com/kemiller2002/conditor/actions/runs/48496997357/job/148982275795
+echelon-current-1-45-0-kickoff-set-qualification: https://github.com/kemiller2002/conditor/actions/runs/48496997357/job/148982275270
