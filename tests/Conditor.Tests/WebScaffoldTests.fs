@@ -2258,6 +2258,161 @@ let runKickoffSet1440 (check: string -> bool -> unit) =
                          && text.Contains "<PackageReference Include=\"EchelonFoundry.Aegis.Core\" Version=\"2.0.2\" />"
                          && not (text.Contains "Version=\"0.9.0\""))))
 
+/// The kickoff manifest moved to the 1.45.0 selections: Praxis 3.27.1, Forma
+/// 1.3.1, the Echelon theme 1.1.3 and Folio 0.4.3.
+let private kickoffComponents1450 =
+    kickoffComponents1440
+        .Replace("""{"id":"praxis","version":"3.26.0"}""", """{"id":"praxis","version":"3.27.1"}""")
+        .Replace("""{"id":"forma","version":"1.0.1"}""", """{"id":"forma","version":"1.3.1"}""")
+        .Replace("""{"id":"echelon-theme","version":"1.1.0"}""", """{"id":"echelon-theme","version":"1.1.3"}""")
+        .Replace("""{"id":"folio","version":"0.4.1"}""", """{"id":"folio","version":"0.4.3"}""")
+
+let private FormaAsset131 =
+    "https://github.com/kemiller2002/forma/releases/download/v1.3.1/echelon-foundry-design-system-1.3.1.tgz"
+
+let private EchelonThemeAsset113 =
+    "https://github.com/kemiller2002/echelon-design-system/releases/download/v1.1.3/echelon-foundry-echelon-theme-1.1.3.tgz"
+
+let private FolioAsset043 =
+    "https://github.com/kemiller2002/folio/releases/download/v0.4.3/echelon-foundry-print-components-0.4.3.tgz"
+
+/// echelon-current 1.45.0 (linux-x64), byte for byte what the Registry's own
+/// tools resolve for the cut the owner approved on 2026-12-08
+/// (echelon-registry#139, branch claude/echelon-current-1.45.0 at 5ac3eba,
+/// channels/echelon-current/linux-x64.json, sha256 46a15f48...; set record
+/// sets/echelon-current/1.45.0.json sha256 3d1ec8ca...): the approved 1.44.0
+/// with only Praxis 3.26.0 -> 3.27.1 (init's starter workflow groups main per
+/// ref, so a fresh repository passes CIP-001), Dokimos 0.12.0 -> 0.13.0 (a
+/// native tool without a Conditor descriptor), and Forma 1.0.1 -> 1.3.1, Folio
+/// 0.4.1 -> 0.4.3 and the Echelon theme 1.1.0 -> 1.1.3 (release-asset web
+/// packages Conditor 0.10.33 qualified). Praxis, Forma, Folio and the theme
+/// are REG-RU-007 declared components, so the set needs the Conditor release
+/// that qualifies Praxis 3.27.1.
+let private echelonCurrent1450 =
+    Path.Combine(repositoryRoot, "tests", "fixtures", "registry", "echelon-current-1.45.0-linux-x64.json")
+
+let runKickoffSet1450 (check: string -> bool -> unit) =
+    if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
+        check "echelon-current 1.45.0 kickoff-set qualification (linux-x64 set) is skipped on this platform" true
+    else
+        let set = File.ReadAllBytes echelonCurrent1450
+
+        check "the vendored echelon-current 1.45.0 set is the Registry tools' resolution of the approved cut"
+            (sha256Hex set = "46a15f4826c90cf390433c1ad07f909ec7647a399d9ccb125ed8c7c9517998c8")
+
+        use document = JsonDocument.Parse set
+        let root = document.RootElement
+
+        let entry systemId =
+            root.GetProperty("components").EnumerateArray()
+            |> Seq.tryFind (fun c -> c.GetProperty("systemId").GetString() = systemId)
+
+        let selected systemId =
+            entry systemId |> Option.map (fun c -> c.GetProperty("version").GetString())
+
+        let digests systemId =
+            entry systemId
+            |> Option.map (fun c ->
+                c.GetProperty("artifacts").EnumerateArray()
+                |> Seq.map (fun a ->
+                    let text (name: string) = a.GetProperty(name).GetString() |> Option.ofObj |> Option.defaultValue ""
+                    text "name", text "sha256")
+                |> Map.ofSeq)
+            |> Option.defaultValue Map.empty
+
+        let selections =
+            [ "aegis"; "praxis"; "dokimos"; "percepta-semantic"; "ordo"; "forma"; "echelon-theme"; "arca"; "limen"; "folio"; "limen-fsharp"; "fides"; "strata" ]
+            |> List.map selected
+
+        check "1.45.0 selects Praxis 3.27.1, Dokimos 0.13.0, Forma 1.3.1, the Echelon theme 1.1.3 and Folio 0.4.3 and keeps every other selection of 1.44.0"
+            (selections = [ Some "2.0.2"; Some "3.27.1"; Some "0.13.0"; Some "0.4.0"; Some "1.20.0"; Some "1.3.1"; Some "1.1.3"; Some "0.7.1"; Some "0.9.1"; Some "0.4.3"; Some "0.9.1"; Some "0.3.0"; Some "0.1.2" ])
+
+        check "1.45.0 selects the Praxis 3.27.1 linux-x64 bundle and release record that the release's checksums name"
+            (entry "praxis" |> Option.exists (fun c -> c.GetProperty("tag").GetString() = "v3.27.1" && c.GetProperty("commit").GetString() = "51a5e3e4f90f73b7801e0851a9f987e1a72469ef")
+             && (let d = digests "praxis"
+                 d |> Map.tryFind "praxis-linux-x64.tar.gz" = Some "3339295e285c865920cf7153d838ef5a518e1605c68cb7dcfee5a85287712384"
+                 && d |> Map.tryFind "native-checksums.txt" = Some "fac6c05cffa1631fd04c38f7a1f23b39a97535c6bc578fde32b41ccb29340493"))
+
+        check "1.45.0 selects Forma 1.3.1, the Echelon theme 1.1.3 and Folio 0.4.3 at the release-asset digests Conditor 0.10.33 qualified"
+            (digests "forma" |> Map.tryFind "echelon-foundry-design-system-1.3.1.tgz" = Some "18ca14fbb08d9fe09c233adbf2e712ecf05ea11a6a06418cd6ea37fb4ea27c04"
+             && digests "echelon-theme" |> Map.tryFind "echelon-foundry-echelon-theme-1.1.3.tgz" = Some "997e4154c1560ea26153116ff99fd20519842714d7daecec2d4a494d5c1a0a00"
+             && digests "folio" |> Map.tryFind "echelon-foundry-print-components-0.4.3.tgz" = Some "e5a30bce399602bc9b7f3d8f9940bf7297f9b7ddbbca09825f35bc3aad279518")
+
+        check "Conditor qualifies every 1.45.0 selection that has a component descriptor at exactly the selected version"
+            ([ "praxis", "3.27.1"; "forma", "1.3.1"; "echelon-theme", "1.1.3"; "folio", "0.4.3" ]
+             |> List.forall (fun (id, version) -> Registry.qualifiedVersions id |> Option.exists (Set.contains version)))
+
+        check "Dokimos, which 1.45.0 also moves, has no Conditor component descriptor"
+            (Registry.tryFind "dokimos" |> Option.isNone)
+
+        check "1.45.0 records the verified-completion-attested pairing as enabled, with Praxis 3.27.1 and Dokimos 0.13.0"
+            (root.GetProperty("capabilities").EnumerateArray()
+             |> Seq.exists (fun c ->
+                 c.GetProperty("id").GetString() = "verified-completion-attested"
+                 && c.GetProperty("state").GetString() = "enabled"
+                 && c.GetProperty("host").GetProperty("selected").GetString() = "3.27.1"
+                 && c.GetProperty("requires").GetProperty("selected").GetString() = "0.13.0"))
+
+        match Workstation.ResolvedReleaseSets.loadFile "linux-x64" echelonCurrent1450 (sha256Hex set) with
+        | Error error -> check $"the workstation loads echelon-current 1.45.0: {error}" false
+        | Ok profile ->
+            let installed id = profile.Components |> List.tryFind (fun c -> c.Id = id)
+
+            let publishedAsset systemId (c: Workstation.ProfileComponent) =
+                c.Assets |> Map.tryFind "linux-x64" |> Option.exists (fun asset -> Some asset.Sha256 = (digests systemId |> Map.tryFind asset.Name))
+
+            check "the workstation installs Praxis 3.27.1 and Dokimos 0.13.0 from 1.45.0 with their published linux-x64 asset digests"
+                (installed "praxis" |> Option.exists (fun c -> c.Version = "3.27.1" && c.Tag = "v3.27.1" && publishedAsset "praxis" c)
+                 && installed "dokimos" |> Option.exists (fun c -> c.Version = "0.13.0" && c.Tag = "dokimos-v0.13.0" && publishedAsset "dokimos" c))
+
+            check "the workstation keeps Strata 0.1.2, percepta-semantic 0.4.0 and Ordo 1.20.0 from 1.44.0"
+                (installed "strata" |> Option.exists (fun c -> c.Version = "0.1.2" && c.Tag = "v0.1.2")
+                 && installed "percepta-semantic" |> Option.exists (fun c -> c.Version = "0.4.0" && c.Tag = "percepta-semantic-v0.4.0")
+                 && installed "ordo" |> Option.exists (fun c -> c.Version = "1.20.0" && c.Tag = "v1.20.0"))
+
+            check "the workstation installs no native tool for Forma, Folio or the Echelon theme, web packages"
+                (installed "forma" |> Option.isNone && installed "folio" |> Option.isNone && installed "echelon-theme" |> Option.isNone)
+
+        check "the 1.45.0 kickoff manifest declares Praxis 3.27.1, Forma 1.3.1, the Echelon theme 1.1.3 and Folio 0.4.3 and none of their 1.44.0 versions"
+            (kickoffComponents1450.Contains """{"id":"praxis","version":"3.27.1"}"""
+             && kickoffComponents1450.Contains """{"id":"forma","version":"1.3.1"}"""
+             && kickoffComponents1450.Contains """{"id":"echelon-theme","version":"1.1.3"}"""
+             && kickoffComponents1450.Contains """{"id":"folio","version":"0.4.3"}"""
+             && [ "praxis", "3.26.0"; "forma", "1.0.1"; "echelon-theme", "1.1.0"; "folio", "0.4.1" ]
+                |> List.forall (fun (id, version) -> not (kickoffComponents1450.Contains $"{{\"id\":\"{id}\",\"version\":\"{version}\"}}")))
+
+        withTarget (fun target ->
+            match planUnderAuthority target set kickoffComponents1450 with
+            | Error errors -> check $"the kickoff manifest plans under echelon-current 1.45.0: {joined errors}" false
+            | Ok plan ->
+                let dependencies = dependenciesOf plan
+
+                check "SD-1: under 1.45.0, Forma 1.3.1, the Echelon theme 1.1.3 and Folio 0.4.3 are pinned to their Registry release assets"
+                    (dependencies |> Map.tryFind "@echelon-foundry/design-system" = Some FormaAsset131
+                     && dependencies |> Map.tryFind "@echelon-foundry/echelon-theme" = Some EchelonThemeAsset113
+                     && dependencies |> Map.tryFind "@echelon-foundry/print-components" = Some FolioAsset043)
+
+                check "under 1.45.0 the kickoff scaffold keeps the SD-1 pins its Registry distributions declare"
+                    (let declared = declaredSpecifiers set
+                     dependencies.Count = 4
+                     && dependencies |> Map.forall (fun package specifier -> declared |> Map.tryFind package = Some specifier))
+
+                check "under 1.45.0 the kickoff page uses Forma 1.x markup branded by the Echelon theme"
+                    (scaffoldFiles plan
+                     |> Map.tryFind "src/kernel/index.html"
+                     |> Option.exists (fun text ->
+                         text.Contains "<html lang=\"en\" data-forma-brand=\"echelon\">"
+                         && text.Contains "<forma-button>"
+                         && text.Contains "@echelon-foundry/echelon-theme/dist/echelon-app.css"
+                         && not (text.Contains "<ef-button>")))
+
+                check "under 1.45.0 the kickoff engine project keeps Limen.Routing 0.9.1 and Aegis 2.0.2"
+                    (scaffoldFiles plan
+                     |> Map.tryFind "src/engine/App.Engine.fsproj"
+                     |> Option.exists (fun text ->
+                         text.Contains "<PackageReference Include=\"EchelonFoundry.Limen.Routing\" Version=\"0.9.1\" />"
+                         && text.Contains "<PackageReference Include=\"EchelonFoundry.Aegis.Core\" Version=\"2.0.2\" />")))
+
 let runRegistryDistribution (check: string -> bool -> unit) =
     if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
         check "Registry distribution scaffold fixtures (linux-x64 sets) are skipped on this platform" true

@@ -1,0 +1,139 @@
+WI-0100 qualification evidence (captured 2026-12-08, linux-x64, this branch's Conditor build)
+
+== Praxis 3.27.1 release artifacts: sha256 of the downloaded bytes, and the release's own checksum line
+3339295e285c865920cf7153d838ef5a518e1605c68cb7dcfee5a85287712384  praxis-linux-x64.tar.gz
+fac6c05cffa1631fd04c38f7a1f23b39a97535c6bc578fde32b41ccb29340493  native-checksums.txt
+720044e3901ea19825098f34e986b6874596a6a30aa3bfc4fbf983f4ca2acb84  echelon-release.json
+-- praxis v3.27.1 native-checksums.txt:
+3339295e285c865920cf7153d838ef5a518e1605c68cb7dcfee5a85287712384  praxis-linux-x64.tar.gz
+-- tag v3.27.1 -> 51a5e3e4f90f73b7801e0851a9f987e1a72469ef; bundle reports: praxis 3.27.1
+-- echelon-release.json (echelon.release/v2) sha256 720044e3... is the releaseManifest.sha256 of the
+   praxis entry in echelon-registry#139's channels/echelon-current/linux-x64.json
+-- git diff v3.27.0..v3.27.1 (kemiller2002/praxis), outside .ros/: release.json (version only;
+   remoteProtocol and stateSchemas unchanged), starter/greenfield/.github/workflows/praxis-validation.yml
+   (concurrency.group main-<sha> -> per ref), the repository's own .github/workflows/praxis-validation.yml
+   and site.yml, docs/ci-batching.md (GV-CI-BATCH-001 1.0.0 -> 1.1.0, "Existing installations"),
+   tests/Praxis.Tests/{InstalledRepositoryTests,WorkflowPolicyTests}.fs. No src/ change: the lifecycle
+   commands, launchers and provides are unchanged from 3.27.0.
+
+== Candidate set tests/fixtures/qualification/echelon-registry-139-candidate-linux-x64.json sha256 0ab90179...:
+   echelon-current 1.44.0 with the praxis entry replaced by echelon-current 1.45.0's (9 lines differ)
+
+== Real upgrade: a repository initialized on 1.44.0 (Praxis 3.26.0, npm-installed), upgrade --current --check
+Current upgrade plan: echelon-current@1.44.0
+  target set: sha256:0ab901795d385311705f6369929b2243a8894dc2318e0ea7a99a9a15e4ba1edf
+  manifest:   sha256:582a90a24c5386784d9601798217c6837e7cbcfde0124dfe1986d16dcbd7ac49
+  version transitions:
+    praxis: 3.26.0 -> 3.27.1 [embedded-qualified-lifecycle]
+  workstation effects: 4 (nested plan sha256:f884b9e4bae3c5c6bdfa191c395fd4fcb1a1b16d537b4252efc3c38ec696eecd)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+     2. DOWNLOAD     ~/.conditor/cache/praxis/3.27.1/praxis-linux-x64.tar.gz :: file ~/.conditor/cache/praxis/3.27.1/praxis-linux-x64.tar.gz has sha256:3339295e285c865920cf7153d838ef5a518e1605c68cb7dcfee5a85287712384
+     3. CREATE       ~/.local/share/echelon/praxis/3.27.1 :: directory ~/.local/share/echelon/praxis/3.27.1 contains praxis
+     4. CREATE       ~/.local/bin/praxis :: `~/.local/bin/praxis --version` exits 0 and reports 3.27.1
+  repository lifecycle upgrades: none
+  qualified legacy lifecycle upgrades:
+    praxis: 3.26.0 -> 3.27.1 via praxis
+  foundations capabilities moved with their transitions:
+    .echelon/foundations.json: praxis 3.26.0 -> 3.27.1 (sha256:5cd86f8e79effc876d83f278aee87b26a0bd6cf906a1818abb15f22f05b99caa)
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:43be3f36ed3fbf55779c889a187c383575a342bd6b16e32157e61eea1f845d7f
+Current upgrade plan: echelon-current@1.44.0
+== upgrade --current --authorize (real download)
+Current upgrade completed: praxis
+  second-plan version drift: none
+praxis --version -> praxis 3.27.1; .echelon/ros.json installedVersion 3.27.1
+.github/workflows/praxis-validation.yml unchanged (shared; the 3.26.0 copy is already grouped per ref)
+conditor status: ok; conditor doctor --json: "healthy": true
+after committing: praxis verify --strict -> verification passed: @echelon-foundry/repository-operating-system@3.27.1
+                  praxis validate -> validation passed; praxis doctor -> no problems found
+conditor ci-policy check -> CI policy: PASS (5 workflows)
+
+== Fresh conditor init at Praxis 3.27.1 (under the candidate authority)
+praxis-validation.yml:  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+                        (no github.sha anywhere in the file)
+conditor status ok; doctor healthy; praxis verify --strict, validate, doctor pass
+conditor ci-policy check -> CI policy: PASS (5 workflows)
+(with Praxis 3.27.0 the same init reported CIP-001; WI-0096 evidence)
+
+== A repository initialized with Praxis 3.27.0 (echelon-registry-135 candidate) upgraded to 3.27.1
+before: CIP-001 .github/workflows/praxis-validation.yml:18 concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.sha) || github.ref }}` is per commit ... CI policy: FAIL (1 findings in 5 workflows)
+upgrade --current: praxis: 3.27.0 -> 3.27.1 [embedded-qualified-lifecycle]; completed; second-plan version drift: none
+after the upgrade: praxis-validation.yml unchanged; verify --strict and validate pass; CI policy: FAIL (the same CIP-001)
+after the manual group change (GV-CI-BATCH-001 1.1.0): verify --strict and validate pass; CI policy: PASS (5 workflows)
+
+== echelon-current 1.45.0 (echelon-registry#139, branch claude/echelon-current-1.45.0 at 5ac3eba)
+46a15f4826c90cf390433c1ad07f909ec7647a399d9ccb125ed8c7c9517998c8  channels/echelon-current/linux-x64.json
+3d1ec8ca0a94104566a2042662fe50fa9a3ce4c00470213c6bfd962e4496bacb  sets/echelon-current/1.45.0.json
+against 1.44.0 only the praxis, dokimos, forma, folio and echelon-theme components differ (besides profile, catalogSnapshot and the capability's selected versions)
+workstation apply (real release bytes): 19 receipts matched, 0 mismatches; Workstation ready.
+praxis 3.27.1; ordo 1.20.0; dokimos 0.13.0 (sourceCommit matches the set); strata 0.1.2; percepta 0.4.0
+published assets downloaded and checked against the set:
+  dokimos-linux-x64.tar.gz: OK
+  echelon-foundry-design-system-1.3.1.tgz: OK
+  echelon-foundry-print-components-0.4.3.tgz: OK
+  echelon-foundry-echelon-theme-1.1.3.tgz: OK
+kickoff init under 1.45.0 (Praxis 3.27.1, Forma 1.3.1, theme 1.1.3, Folio 0.4.3, limen-fsharp 0.9.1):
+  package.json pins each web package to the set's release asset; vendored EchelonFoundry.Limen.* 0.9.1 match the set
+  npm install -> @echelon-foundry/design-system 1.3.1, echelon-theme 1.1.3, print-components 0.4.3
+  dotnet test: Passed 10; npm run test:browser (Chromium): 3 passed
+  praxis verify --strict and validate pass; conditor status ok
+  conditor doctor --json: healthy, limen-fsharp: "limen-fsharp 0.9.1 NuGet feed verified." (WI-0097)
+  conditor ci-policy check -> CI policy: PASS (5 workflows)
+
+== upgrade --current 1.44.0 -> 1.45.0 (repository initialized on 1.44.0, npm-installed)
+Current upgrade plan: echelon-current@1.45.0
+  target set: sha256:46a15f4826c90cf390433c1ad07f909ec7647a399d9ccb125ed8c7c9517998c8
+  manifest:   sha256:537189e4cd17d63d8bcbd5fe0ab6a5ed94047d404b0a935978e176e2b15e4a9b
+  version transitions:
+    praxis: 3.26.0 -> 3.27.1 [embedded-qualified-lifecycle]
+    forma: 1.0.1 -> 1.3.1 [web-package-binding]
+    echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding]
+    folio: 0.4.1 -> 0.4.3 [web-package-binding]
+  workstation effects: 10 (nested plan sha256:c95fbbe730bcdb70412c5b3d1009c02b7bc647d81ea9b2a4eca1cd0b493c2d64)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+     2. DOWNLOAD     ~/.conditor/cache/praxis/3.27.1/praxis-linux-x64.tar.gz :: file ~/.conditor/cache/praxis/3.27.1/praxis-linux-x64.tar.gz has sha256:3339295e285c865920cf7153d838ef5a518e1605c68cb7dcfee5a85287712384
+     3. CREATE       ~/.local/share/echelon/praxis/3.27.1 :: directory ~/.local/share/echelon/praxis/3.27.1 contains praxis
+     4. CREATE       ~/.local/bin/praxis :: `~/.local/bin/praxis --version` exits 0 and reports 3.27.1
+     5. DOWNLOAD     ~/.conditor/cache/ordo/1.20.0/ordo-linux-x64.tar.gz :: file ~/.conditor/cache/ordo/1.20.0/ordo-linux-x64.tar.gz has sha256:c5851a5bead4145d6bb5bb56bfab67927c9db06c84960136f677bc94fc84e3cf
+     6. CREATE       ~/.local/share/echelon/ordo/1.20.0 :: directory ~/.local/share/echelon/ordo/1.20.0 contains ordo
+     7. CREATE       ~/.local/bin/ordo :: `~/.local/bin/ordo --version` exits 0 and reports 1.20.0
+     8. DOWNLOAD     ~/.conditor/cache/percepta/0.1.0/percepta-repo-linux-x64 :: file ~/.conditor/cache/percepta/0.1.0/percepta-repo-linux-x64 has sha256:e46113aa08c9d2a97dfb1f75ca65c986946e1601c5f2c5cdcc9e8c25841d6039
+     9. CREATE       ~/.local/share/echelon/percepta/0.1.0 :: directory ~/.local/share/echelon/percepta/0.1.0 contains percepta-repo
+    10. CREATE       ~/.local/bin/percepta-repo :: `~/.local/bin/percepta-repo --version` exits 0 and reports 0.1.0
+  repository lifecycle upgrades: none
+  qualified legacy lifecycle upgrades:
+    praxis: 3.26.0 -> 3.27.1 via praxis
+  web-package bindings:
+    echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding] @echelon-foundry/echelon-theme@https://github.com/kemiller2002/echelon-design-system/releases/download/v1.1.3/echelon-foundry-echelon-theme-1.1.3.tgz (package sha256:997e4154c1560ea26153116ff99fd20519842714d7daecec2d4a494d5c1a0a00; qualified exact)
+      <scratch>/kickoff-1440-up: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/echelon-theme@https://github.com/kemiller2002/echelon-design-system/releases/download/v1.1.3/echelon-foundry-echelon-theme-1.1.3.tgz
+    folio: 0.4.1 -> 0.4.3 [web-package-binding] @echelon-foundry/print-components@https://github.com/kemiller2002/folio/releases/download/v0.4.3/echelon-foundry-print-components-0.4.3.tgz (package sha256:e5a30bce399602bc9b7f3d8f9940bf7297f9b7ddbbca09825f35bc3aad279518; qualified exact)
+      <scratch>/kickoff-1440-up: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/print-components@https://github.com/kemiller2002/folio/releases/download/v0.4.3/echelon-foundry-print-components-0.4.3.tgz
+      .echelon/foundations.json: capability folio 0.4.1 -> 0.4.3 (sha256:c7d6473b773284f92e8a7fc876fae40f50ccef8b543410a25c35539e0c583c25)
+    forma: 1.0.1 -> 1.3.1 [web-package-binding] @echelon-foundry/design-system@https://github.com/kemiller2002/forma/releases/download/v1.3.1/echelon-foundry-design-system-1.3.1.tgz (package sha256:18ca14fbb08d9fe09c233adbf2e712ecf05ea11a6a06418cd6ea37fb4ea27c04; qualified exact)
+      <scratch>/kickoff-1440-up: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/design-system@https://github.com/kemiller2002/forma/releases/download/v1.3.1/echelon-foundry-design-system-1.3.1.tgz
+      .echelon/foundations.json: capability forma 1.0.1 -> 1.3.1 (sha256:c7d6473b773284f92e8a7fc876fae40f50ccef8b543410a25c35539e0c583c25)
+  foundations capabilities moved with their transitions:
+    .echelon/foundations.json: praxis 3.26.0 -> 3.27.1 (sha256:c7d6473b773284f92e8a7fc876fae40f50ccef8b543410a25c35539e0c583c25)
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:c8fe50eb4715b1c3cd53995a0c6d92ef3d1feccc2d87e67c21b1f9252c8751c0
+Current upgrade plan: echelon-current@1.45.0
+  target set: sha256:46a15f4826c90cf390433c1ad07f909ec7647a399d9ccb125ed8c7c9517998c8
+  manifest:   sha256:537189e4cd17d63d8bcbd5fe0ab6a5ed94047d404b0a935978e176e2b15e4a9b
+  version transitions:
+    praxis: 3.26.0 -> 3.27.1 [embedded-qualified-lifecycle]
+    forma: 1.0.1 -> 1.3.1 [web-package-binding]
+    echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding]
+    folio: 0.4.1 -> 0.4.3 [web-package-binding]
+  workstation effects: 10 (nested plan sha256:c95fbbe730bcdb70412c5b3d1009c02b7bc647d81ea9b2a4eca1cd0b493c2d64)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+Current upgrade completed: praxis, forma, echelon-theme, folio
+  second-plan version drift: none
+installed web packages and package.json dependencies equal the fresh 1.45.0 kickoff's;
+.echelon/foundations.json: praxis 3.27.1, forma 1.3.1, folio 0.4.3; praxis-validation.yml unchanged
+dotnet test: Passed 10; browser smoke: 3 passed; praxis verify --strict and validate pass;
+conditor doctor healthy; conditor ci-policy check -> CI policy: PASS (5 workflows)
+
+== The new CI job scripts, extracted from .github/workflows/ci.yml, run locally:
+echelon-registry-139-qualification exit 0; echelon-current-1-45-0-kickoff-set-qualification exit 0
+
+== Conditor test suite: 1837 passed before this change (main 05ad80d), 1857 passed after

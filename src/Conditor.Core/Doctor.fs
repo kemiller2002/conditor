@@ -69,6 +69,24 @@ module Doctor =
                   Remediation =
                     Some "Run 'conditor compatibility' and edit conditor.json to a qualified component/version/dependency set." }
 
+    /// One planned doctor action's result. A NuGet feed is proven read-only
+    /// in process (the lock, every vendored package digest and NuGet.config),
+    /// as `conditor verify` proves it; only external lifecycle commands go to
+    /// the process runner, which refuses installer-owned actions (WI-0097).
+    let private runDoctorAction target (action: PlanAction) =
+        match action.Execution with
+        | VerifyNugetFeed release ->
+            match NugetFeed.verify target release with
+            | [] ->
+                { ExitCode = 0
+                  StandardOutput = $"{release.Id} {release.Version} NuGet feed verified."
+                  StandardError = String.Empty }
+            | problems ->
+                { ExitCode = 1
+                  StandardOutput = String.Empty
+                  StandardError = String.Join(Environment.NewLine, problems) }
+        | _ -> ProcessRunner.run target action
+
     let private lifecycleDoctorFindings target manifest =
         match Planner.create target Doctor manifest with
         | Result.Error errors ->
@@ -82,7 +100,7 @@ module Doctor =
         | Ok plan ->
             plan.Actions
             |> List.map (fun action ->
-                let result = ProcessRunner.run target action
+                let result = runDoctorAction target action
                 let detail =
                     [ result.StandardOutput.Trim(); result.StandardError.Trim() ]
                     |> List.filter (String.IsNullOrWhiteSpace >> not)

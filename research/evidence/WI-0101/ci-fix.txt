@@ -1,0 +1,12 @@
+WI-0101 evidence (2026-12-10T07:35:31.070Z)
+Failure: run 48118876482 job 147664575466 (head 30ccf7a) exited 1 right after the fresh-init npm install, at: grep -Fx "  $per_ref" praxis-validation.yml.
+Cause: GitHub Actions evaluates ${{ ... }} expressions inside run scripts before bash runs, so per_ref became 'group: ci-pull_request-refs/pull/156/merge'. Locally (no Actions evaluation) the same script passes end to end: 4 PASS lines, exit 0.
+Fix: per_ref is assembled from '$' and '{{' so the run script contains no expression; bash yields the identical literal:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+grep -Fx of that literal against a real Praxis 3.27.1 fresh-init praxis-validation.yml: 1 match
+raw expression occurrences of the group in ci.yml after the fix: 0
+
+CI verification on head bffd8017d22816e2dcbcb47cc8243b49326d9685 (2026-12-10):
+43/43 check runs succeeded.
+echelon-registry-139-qualification: https://github.com/kemiller2002/conditor/actions/runs/48496997357/job/148982275795
+echelon-current-1-45-0-kickoff-set-qualification: https://github.com/kemiller2002/conditor/actions/runs/48496997357/job/148982275270

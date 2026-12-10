@@ -674,9 +674,9 @@ match Presets.resolve "indy-init" with
             (manifest.Components |> List.exists (fun c -> c.Id = "forma-workflow" && c.Version = Some "2.0.0"))
 
         check
-            "the Indy preset, an Echelon application, declares the Echelon theme 1.1.0 with Forma 1.0.1"
-            (manifest.Components |> List.exists (fun c -> c.Id = "echelon-theme" && c.Version = Some "1.1.0")
-             && manifest.Components |> List.exists (fun c -> c.Id = "forma" && c.Version = Some "1.0.1"))
+            "the Indy preset, an Echelon application, declares the Echelon theme 1.1.3 with Forma 1.3.1"
+            (manifest.Components |> List.exists (fun c -> c.Id = "echelon-theme" && c.Version = Some "1.1.3")
+             && manifest.Components |> List.exists (fun c -> c.Id = "forma" && c.Version = Some "1.3.1"))
 
         check
             "the Indy preset validates against the Conditor compatibility graph"
@@ -1270,6 +1270,7 @@ WebScaffoldTests.runKickoffSet1410 check
 WebScaffoldTests.runKickoffSet1420 check
 WebScaffoldTests.runKickoffSet1430 check
 WebScaffoldTests.runKickoffSet1440 check
+WebScaffoldTests.runKickoffSet1450 check
 WebScaffoldTests.runTestEnvironmentOptIn check ComponentSchemaTests.validateTestEnvironmentContract
 TestEnvironmentTests.run check ComponentSchemaTests.validateTestEnvironmentContract ComponentSchemaTests.validateTestEnvironmentReport
 RehearsalTests.run check ComponentSchemaTests.validateRehearsalReceipt

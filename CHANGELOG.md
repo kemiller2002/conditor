@@ -4,6 +4,48 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## 0.10.35
+
+- **Qualifies Praxis 3.27.1** (echelon-registry#139), so REG-RU-007 lets
+  echelon-current 1.45.0 select it. It is an exact qualification, checked
+  against the release's checksums and exercised through a real
+  `upgrade --current` from the echelon-current 1.44.0 Praxis 3.26.0 and
+  from 3.27.0 (WI-0100). It is an embedded qualified lifecycle target from
+  3.27.0, 3.26.1 and 3.26.0; 3.27.2 and 3.28.0 are refused.
+  - A patch (praxis#326): the starter `praxis-validation.yml` that `init`
+    installs groups every ref, `main` included, per ref and never cancels
+    `main`, so a fresh repository passes `conditor ci-policy check`. CIP-001
+    is unchanged: Praxis conformed to it (Conditor #155 was closed unmerged;
+    WI-0098 is complete).
+  - `praxis upgrade` keeps a repository's own shared
+    `praxis-validation.yml`. A repository initialized with Praxis 3.27.0
+    keeps its per-commit `main` group, and its CIP-001 finding, until
+    `concurrency.group` is changed by hand to
+    `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`
+    (GV-CI-BATCH-001 1.1.0). Repositories initialized before 3.27.0 are
+    already grouped per ref.
+  - The lifecycle commands, launchers, `provides` and `release.json`
+    compatibility are unchanged from 3.27.0.
+- **echelon-current 1.45.0 kickoff-set qualification.** The linux-x64 set
+  (sha256 46a15f48...) is vendored. Against 1.44.0 it moves Praxis 3.26.0 ->
+  3.27.1, Dokimos 0.12.0 -> 0.13.0, Forma 1.0.1 -> 1.3.1, Folio 0.4.1 ->
+  0.4.3 and the Echelon theme 1.1.0 -> 1.1.3 (Forma, Folio and the theme
+  were qualified in 0.10.33). A CI job installs its native tools from the
+  real release bytes, verifies every receipt and the published Dokimos and
+  web-package digests, builds, tests and browser-smokes the kickoff
+  repository, and upgrades a 1.44.0 repository to the set with exactly the
+  four declared transitions.
+- **The indy-init preset follows echelon-current 1.45.0:** Praxis 3.27.1,
+  Forma 1.3.1, the Echelon theme 1.1.3 and Folio 0.4.3. Folio 0.4.3 is
+  licensed PolyForm-Noncommercial-1.0.0 (0.4.1: MIT).
+- **`conditor doctor` proves a NuGet feed in process** (WI-0097). It no
+  longer reports "NuGet feed actions must be executed by the Conditor
+  installer" for every project that declares limen-fsharp, Arca or another
+  release-asset NuGet library: it checks the feed lock, every vendored
+  package digest and NuGet.config, as `conditor verify` does.
+- **Re-lock after installing.** The praxis descriptor changes, so run
+  `conditor init` once in an existing project. Versions do not change.
+
 ## 0.10.34
 
 - **Qualifies Praxis 3.27.0** (registered in echelon-registry#135), so

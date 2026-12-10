@@ -2433,6 +2433,290 @@ jobs:
           (cd "$up" && dotnet test App.slnx --configuration Release)
           (cd "$up" && git add -A && git commit -qm "1.44.0" && praxis verify --strict && praxis validate)
 
+  echelon-registry-139-qualification:
+    # Praxis 3.27.1 (registered in echelon-registry#139, which cuts
+    # echelon-current 1.45.0; praxis#326). The candidate set is the vendored
+    # echelon-current 1.44.0 set with the praxis entry replaced by 1.45.0's
+    # (the #139 release record, releaseManifest.sha256 720044e3...); it is
+    # qualification input, not a Registry cut. A 1.44.0 repository moves to
+    # 3.27.1 through `upgrade --current` from the real release bytes; a fresh
+    # init at 3.27.1 passes CIP-001; and a repository Praxis 3.27.0 initialized
+    # keeps its per-commit main group through the upgrade until it is changed
+    # by hand (GV-CI-BATCH-001 1.1.0), after which it passes.
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SET_1440_PATH: tests/fixtures/registry/echelon-current-1.44.0-linux-x64.json
+      SET_1440_SHA256: 80854f5294ccf80c9b3607051e20b4e853c56510f5ff52046468ea3bac27d34a
+      CANDIDATE_PATH: tests/fixtures/qualification/echelon-registry-139-candidate-linux-x64.json
+      CANDIDATE_SHA256: 0ab901795d385311705f6369929b2243a8894dc2318e0ea7a99a9a15e4ba1edf
+      CANDIDATE_135_PATH: tests/fixtures/qualification/echelon-registry-135-candidate-linux-x64.json
+      CANDIDATE_135_SHA256: 554c632ca5647df23fcbac7bd2517bf512ece6ae31e86ce2c608b5c1ba5bb1e0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: dotnet restore Conditor.slnx
+      - run: dotnet build Conditor.slnx --configuration Release --no-restore
+      - name: Upgrade a 1.44.0 repository to Praxis 3.27.1, and check fresh and 3.27.0-initialized repositories against CIP-001
+        shell: bash
+        run: |
+          set -euo pipefail
+          conditor() { dotnet run --project src/Conditor.Cli --configuration Release --no-build -- "$@"; }
+          echo "$SET_1440_SHA256  $SET_1440_PATH" | sha256sum -c -
+          echo "$CANDIDATE_SHA256  $CANDIDATE_PATH" | sha256sum -c -
+          echo "$CANDIDATE_135_SHA256  $CANDIDATE_135_PATH" | sha256sum -c -
+          candidate="$GITHUB_WORKSPACE/$CANDIDATE_PATH"
+          repo_at() {
+            mkdir -p "$1/.conditor/authority"; cp "$2" "$1/.conditor/authority/resolved-release-set.json"
+            git -C "$1" init -q -b main; git -C "$1" config user.email ci@example.invalid; git -C "$1" config user.name ci
+          }
+          manifest() {
+            echo "{\"schemaVersion\":1,\"name\":\"qual-app\",\"components\":[{\"id\":\"praxis\",\"version\":\"$1\"},{\"id\":\"limen\",\"version\":\"0.9.1\"},{\"id\":\"forma\",\"version\":\"1.0.1\"},{\"id\":\"folio\",\"version\":\"0.4.1\"},{\"id\":\"echelon-theme\",\"version\":\"1.1.0\"}],\"requirements\":[],\"execution\":{\"enabled\":false},\"scaffold\":{\"kind\":\"fsharp-limen-web\",\"name\":\"Qual App\"},\"registryAuthority\":{\"kind\":\"resolved-release-set\",\"path\":\".conditor/authority/resolved-release-set.json\",\"sha256\":\"$2\"}}"
+          }
+          # Actions evaluates every dollar-brace expression in a run script before bash sees it,
+          # so the literal is assembled from '$' and '{{' to survive as text.
+          per_ref='group: $''{{ github.workflow }}-$''{{ github.event_name }}-$''{{ github.ref }}'
+          # 1. A repository initialized on echelon-current 1.44.0 (Praxis 3.26.0) moves
+          #    to 3.27.1 through upgrade --current from the real release bytes.
+          home="$RUNNER_TEMP/qual-home"; mkdir -p "$home"
+          args=(--resolved-set "$SET_1440_PATH" --resolved-set-sha256 "$SET_1440_SHA256" --home "$home")
+          conditor workstation plan "${args[@]}" --json > "$RUNNER_TEMP/ws-plan.json"
+          jq -e '.refusals == []' "$RUNNER_TEMP/ws-plan.json"
+          conditor workstation apply "${args[@]}" --target-id conditor-ci-qual --authorize "$(jq -r .digest "$RUNNER_TEMP/ws-plan.json")"
+          PATH_BASE="$PATH"
+          export PATH="$home/.local/bin:$PATH_BASE"
+          praxis --version | grep -Fx "praxis 3.26.0"
+          app="$RUNNER_TEMP/qual-app"; repo_at "$app" "$SET_1440_PATH"
+          manifest 3.26.0 "$SET_1440_SHA256" > "$app/conditor.json"
+          conditor init --target "$app"
+          (cd "$app" && npm install --ignore-scripts --no-audit --no-fund && git add -A && git commit -qm "1.44.0")
+          upgrade=(upgrade --current --resolved-set "$candidate" --resolved-set-sha256 "$CANDIDATE_SHA256" --target "$app" --home "$home")
+          conditor "${upgrade[@]}" --check | tee "$RUNNER_TEMP/qual-check.txt"
+          grep -F "praxis: 3.26.0 -> 3.27.1 [embedded-qualified-lifecycle]" "$RUNNER_TEMP/qual-check.txt"
+          test "$(sed -n '/version transitions:/,/workstation effects:/p' "$RUNNER_TEMP/qual-check.txt" | grep -c -- ' -> ')" = 1
+          if grep -E "crosses|REFUSED" "$RUNNER_TEMP/qual-check.txt"; then exit 1; fi
+          conditor "${upgrade[@]}" --authorize "$(sed -n 's/^Plan digest: //p' "$RUNNER_TEMP/qual-check.txt")" | tee "$RUNNER_TEMP/qual-apply.txt"
+          grep -F "Current upgrade completed: praxis" "$RUNNER_TEMP/qual-apply.txt"
+          grep -F "second-plan version drift: none" "$RUNNER_TEMP/qual-apply.txt"
+          praxis --version | grep -Fx "praxis 3.27.1"
+          jq -e '.installedVersion == "3.27.1"' "$app/.echelon/ros.json"
+          # The shared praxis-validation workflow keeps the repository's 3.26.0 copy,
+          # which is already grouped per ref.
+          git -C "$app" diff --quiet -- .github/workflows/praxis-validation.yml
+          conditor status --target "$app"
+          conditor doctor --json --target "$app" > "$RUNNER_TEMP/qual-doctor.json"
+          grep -F '"healthy": true' "$RUNNER_TEMP/qual-doctor.json"
+          (cd "$app" && git add -A && git commit -qm "praxis 3.27.1" && praxis verify --strict && praxis validate && praxis doctor)
+          conditor ci-policy check --target "$app"
+          # 2. A fresh init at Praxis 3.27.1 installs a praxis-validation workflow that
+          #    groups main per ref and passes CIP-001 (praxis#326).
+          fresh="$RUNNER_TEMP/qual-fresh"; repo_at "$fresh" "$candidate"
+          manifest 3.27.1 "$CANDIDATE_SHA256" > "$fresh/conditor.json"
+          conditor init --target "$fresh"
+          (cd "$fresh" && npm install --ignore-scripts --no-audit --no-fund && git add -A && git commit -qm "praxis 3.27.1")
+          grep -Fx "  $per_ref" "$fresh/.github/workflows/praxis-validation.yml"
+          if grep -F "github.sha" "$fresh/.github/workflows/praxis-validation.yml"; then exit 1; fi
+          conditor status --target "$fresh"
+          conditor doctor --json --target "$fresh" > "$RUNNER_TEMP/fresh-doctor.json"
+          grep -F '"healthy": true' "$RUNNER_TEMP/fresh-doctor.json"
+          (cd "$fresh" && praxis verify --strict && praxis validate && praxis doctor)
+          conditor ci-policy check --target "$fresh" | tee "$RUNNER_TEMP/fresh-ci-policy.txt"
+          grep -F "CI policy: PASS" "$RUNNER_TEMP/fresh-ci-policy.txt"
+          # 3. upgrade keeps a repository's shared praxis-validation.yml, so one that
+          #    Praxis 3.27.0 initialized keeps its per-commit main group and CIP-001
+          #    until the group is changed by hand (GV-CI-BATCH-001 1.1.0).
+          home135="$RUNNER_TEMP/qual-home-135"; mkdir -p "$home135"
+          args135=(--resolved-set "$CANDIDATE_135_PATH" --resolved-set-sha256 "$CANDIDATE_135_SHA256" --home "$home135")
+          conditor workstation plan "${args135[@]}" --json > "$RUNNER_TEMP/ws-plan-135.json"
+          jq -e '.refusals == []' "$RUNNER_TEMP/ws-plan-135.json"
+          conditor workstation apply "${args135[@]}" --target-id conditor-ci-qual-135 --authorize "$(jq -r .digest "$RUNNER_TEMP/ws-plan-135.json")"
+          export PATH="$home135/.local/bin:$PATH_BASE"
+          praxis --version | grep -Fx "praxis 3.27.0"
+          old="$RUNNER_TEMP/qual-3270"; repo_at "$old" "$CANDIDATE_135_PATH"
+          manifest 3.27.0 "$CANDIDATE_135_SHA256" > "$old/conditor.json"
+          conditor init --target "$old"
+          (cd "$old" && npm install --ignore-scripts --no-audit --no-fund && git add -A && git commit -qm "praxis 3.27.0")
+          rc=0; conditor ci-policy check --target "$old" > "$RUNNER_TEMP/old-ci-policy.txt" || rc=$?
+          cat "$RUNNER_TEMP/old-ci-policy.txt"; test "$rc" != 0
+          grep -F "CIP-001 .github/workflows/praxis-validation.yml" "$RUNNER_TEMP/old-ci-policy.txt"
+          upgrade_old=(upgrade --current --resolved-set "$candidate" --resolved-set-sha256 "$CANDIDATE_SHA256" --target "$old" --home "$home135")
+          conditor "${upgrade_old[@]}" --check | tee "$RUNNER_TEMP/old-check.txt"
+          grep -F "praxis: 3.27.0 -> 3.27.1 [embedded-qualified-lifecycle]" "$RUNNER_TEMP/old-check.txt"
+          if grep -E "crosses|REFUSED" "$RUNNER_TEMP/old-check.txt"; then exit 1; fi
+          conditor "${upgrade_old[@]}" --authorize "$(sed -n 's/^Plan digest: //p' "$RUNNER_TEMP/old-check.txt")" | tee "$RUNNER_TEMP/old-apply.txt"
+          grep -F "Current upgrade completed: praxis" "$RUNNER_TEMP/old-apply.txt"
+          grep -F "second-plan version drift: none" "$RUNNER_TEMP/old-apply.txt"
+          praxis --version | grep -Fx "praxis 3.27.1"
+          git -C "$old" diff --quiet -- .github/workflows/praxis-validation.yml
+          (cd "$old" && git add -A && git commit -qm "praxis 3.27.1" && praxis verify --strict && praxis validate)
+          rc=0; conditor ci-policy check --target "$old" > "$RUNNER_TEMP/old-ci-policy-upgraded.txt" || rc=$?
+          cat "$RUNNER_TEMP/old-ci-policy-upgraded.txt"; test "$rc" != 0
+          grep -F "CIP-001 .github/workflows/praxis-validation.yml" "$RUNNER_TEMP/old-ci-policy-upgraded.txt"
+          sed -i -E "s/^  group: .*github\.sha.*$/  $per_ref/" "$old/.github/workflows/praxis-validation.yml"
+          grep -Fx "  $per_ref" "$old/.github/workflows/praxis-validation.yml"
+          (cd "$old" && git add -A && git commit -qm "praxis-validation: group main per ref (GV-CI-BATCH-001 1.1.0)" && praxis verify --strict && praxis validate)
+          conditor ci-policy check --target "$old" | tee "$RUNNER_TEMP/old-ci-policy-fixed.txt"
+          grep -F "CI policy: PASS" "$RUNNER_TEMP/old-ci-policy-fixed.txt"
+
+  # echelon-current 1.45.0 (approved by the owner on 2026-12-08;
+  # echelon-registry#139, branch claude/echelon-current-1.45.0 at 5ac3eba,
+  # set record sha256 3d1ec8ca...). Against 1.44.0 it moves Praxis 3.26.0 ->
+  # 3.27.1, Dokimos 0.12.0 -> 0.13.0, Forma 1.0.1 -> 1.3.1, Folio 0.4.1 ->
+  # 0.4.3 and the Echelon theme 1.1.0 -> 1.1.3. The workstation installs every
+  # native tool of the set from the real published release bytes and verifies
+  # each receipt; the published Dokimos bundle and web packages match the set;
+  # the kickoff manifest builds, tests and loads in Chromium on the set; and a
+  # 1.44.0 repository upgrades to it with exactly the four declared transitions.
+  echelon-current-1-45-0-kickoff-set-qualification:
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SET_1450_PATH: tests/fixtures/registry/echelon-current-1.45.0-linux-x64.json
+      SET_1450_SHA256: 46a15f4826c90cf390433c1ad07f909ec7647a399d9ccb125ed8c7c9517998c8
+      SET_1440_PATH: tests/fixtures/registry/echelon-current-1.44.0-linux-x64.json
+      SET_1440_SHA256: 80854f5294ccf80c9b3607051e20b4e853c56510f5ff52046468ea3bac27d34a
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: dotnet restore Conditor.slnx
+      - run: dotnet build Conditor.slnx --configuration Release --no-restore
+      - name: Install the 1.45.0 native environment from the published releases, verify every receipt, build on it and upgrade 1.44.0 to it
+        shell: bash
+        run: |
+          set -euo pipefail
+          conditor() { dotnet run --project src/Conditor.Cli --configuration Release --no-build -- "$@"; }
+          echo "$SET_1450_SHA256  $SET_1450_PATH" | sha256sum -c -
+          echo "$SET_1440_SHA256  $SET_1440_PATH" | sha256sum -c -
+          jq -e '.capabilities[] | select(.id == "verified-completion-attested") | .state == "enabled" and .host.selected == "3.27.1" and .requires.selected == "0.13.0"' "$SET_1450_PATH"
+          home="$RUNNER_TEMP/kickoff-home"; mkdir -p "$home"
+          args=(--resolved-set "$SET_1450_PATH" --resolved-set-sha256 "$SET_1450_SHA256" --home "$home")
+          conditor workstation plan "${args[@]}" --json > "$RUNNER_TEMP/kickoff-plan.json"
+          jq -e '.refusals == []' "$RUNNER_TEMP/kickoff-plan.json"
+          digest=$(jq -r .digest "$RUNNER_TEMP/kickoff-plan.json")
+          conditor workstation apply "${args[@]}" --target-id conditor-ci-kickoff --authorize "$digest" | tee "$RUNNER_TEMP/kickoff-apply.txt"
+          grep -F "Workstation ready." "$RUNNER_TEMP/kickoff-apply.txt"
+          if grep -E "receipt mismatch|FAILED|REFUSED" "$RUNNER_TEMP/kickoff-apply.txt"; then exit 1; fi
+          export PATH="$home/.local/bin:$PATH"
+          praxis --version | grep -Fx "praxis 3.27.1"
+          ordo --version | grep -Fx "1.20.0"
+          percepta-repo --version | grep -F "0.1.0"
+          percepta_commit=$(jq -r '.components[] | select(.systemId == "percepta-semantic") | .commit' "$SET_1450_PATH")
+          percepta version | grep -Fx "percepta 0.4.0+$percepta_commit"
+          strata version | jq -e '.releaseVersion == "0.1.2"'
+          # Dokimos 0.13.0 (was 0.12.0) keeps the evidence and manifest-driven
+          # verification commands that Praxis's verified completion relies on.
+          dokimos version | tee "$RUNNER_TEMP/dokimos-version.json"
+          jq -e --arg commit "$(jq -r '.components[] | select(.systemId == "dokimos") | .commit' "$SET_1450_PATH")" '
+            (with_entries(.key |= ascii_downcase)) as $v
+            | $v.releaseversion == "0.13.0" and $v.sourcecommit == $commit' "$RUNNER_TEMP/dokimos-version.json"
+          rc=0; dokimos_usage=$(dokimos evidence 2>&1) || rc=$?
+          grep -F -- "--checkpoint incremental|release" <<< "$dokimos_usage"
+          rc=0; verification=$(dokimos verification 2>&1) || rc=$?
+          test "$rc" = 2
+          jq -e '.Code == "invalid-arguments" and (.Message | startswith("usage: dokimos verification requirements --manifest F"))' <<< "$verification"
+          for sub in requirements compile scaffold coverage probe; do grep -F "dokimos verification $sub" <<< "$verification"; done
+          # The published Dokimos 0.13.0 linux-x64 bundle and the Forma 1.3.1, Folio
+          # 0.4.3 and Echelon theme 1.1.3 packages match the set's digests.
+          assets="$RUNNER_TEMP/assets"; mkdir -p "$assets"
+          jq -r '.components[] | select(.systemId == "dokimos" or .systemId == "forma" or .systemId == "folio" or .systemId == "echelon-theme")
+            | . as $c | .artifacts[] | select(.purpose == "package" or (.purpose == "executable" and .platform == "linux-x64"))
+            | "\($c.repository) \($c.tag) \(.name) \(.sha256)"' "$SET_1450_PATH" > "$assets/selected.txt"
+          test "$(wc -l < "$assets/selected.txt")" = 4
+          while read -r repository tag name sha; do
+            curl -fsSL --retry 5 --retry-all-errors -o "$assets/$name" "https://github.com/$repository/releases/download/$tag/$name"
+            echo "$sha  $name" >> "$assets/expected.txt"
+          done < "$assets/selected.txt"
+          (cd "$assets" && sha256sum -c expected.txt)
+          manifest() {
+            echo "{\"schemaVersion\":1,\"name\":\"Indy Web\",\"components\":[{\"id\":\"praxis\",\"version\":\"$1\"},{\"id\":\"ordo\",\"version\":\"1.20.0\"},{\"id\":\"percepta\",\"version\":\"0.1.0\"},{\"id\":\"aegis\",\"version\":\"2.0.2\"},{\"id\":\"limen\",\"version\":\"0.9.1\"},{\"id\":\"forma\",\"version\":\"$2\"},{\"id\":\"echelon-theme\",\"version\":\"$3\"},{\"id\":\"folio\",\"version\":\"$4\"},{\"id\":\"limen-fsharp\",\"version\":\"0.9.1\"}],\"requirements\":[],\"execution\":{\"enabled\":false},\"scaffold\":{\"kind\":\"fsharp-limen-web\",\"name\":\"Indy Web\"},\"registryAuthority\":{\"kind\":\"resolved-release-set\",\"path\":\".conditor/authority/resolved-release-set.json\",\"sha256\":\"$5\"}}"
+          }
+          repo_at() {
+            mkdir -p "$1/.conditor/authority"; cp "$2" "$1/.conditor/authority/resolved-release-set.json"
+            git -C "$1" init -q -b main; git -C "$1" config user.email ci@example.invalid; git -C "$1" config user.name ci
+          }
+          # The web packages a repository resolved, by package.json version.
+          installed_web() {
+            for package in design-system echelon-theme print-components; do
+              jq -r '"\(.name) \(.version)"' "$1/node_modules/@echelon-foundry/$package/package.json"
+            done
+          }
+          # The kickoff manifest initializes under 1.45.0, installs Forma 1.3.1, the
+          # Echelon theme 1.1.3 and Folio 0.4.3 from their release assets, builds,
+          # passes its tests and its browser smoke, and passes the CI policy.
+          app="$RUNNER_TEMP/kickoff-1450"; repo_at "$app" "$SET_1450_PATH"
+          manifest 3.27.1 1.3.1 1.1.3 0.4.3 "$SET_1450_SHA256" > "$app/conditor.json"
+          conditor init --target "$app"
+          for package in design-system echelon-theme print-components; do
+            jq -e --arg p "@echelon-foundry/$package" --slurpfile set "$GITHUB_WORKSPACE/$SET_1450_PATH" '
+              .dependencies[$p] as $spec
+              | $set[0].components[] | select(.distribution.package == $p)
+              | . as $c | ($c.artifacts[] | select(.purpose == "package") | .name) as $name
+              | $spec == "https://github.com/\($c.repository)/releases/download/\($c.tag)/\($name)"' "$app/package.json"
+          done
+          (cd "$app/vendor/nuget" && jq -r '.components[] | select(.systemId == "limen-fsharp") | .artifacts[] | select(.purpose == "package") | "\(.sha256)  \(.name)"' "$GITHUB_WORKSPACE/$SET_1450_PATH" | sha256sum -c -)
+          (cd "$app" && npm install --no-audit --no-fund)
+          installed_web "$app" | tee "$RUNNER_TEMP/kickoff-web.txt"
+          diff <(printf '%s\n' "@echelon-foundry/design-system 1.3.1" "@echelon-foundry/echelon-theme 1.1.3" "@echelon-foundry/print-components 0.4.3") "$RUNNER_TEMP/kickoff-web.txt"
+          (cd "$app" && dotnet test App.slnx --configuration Release)
+          (cd "$app" && npx playwright install --with-deps chromium && npm run test:browser)
+          (cd "$app" && git add -A && git commit -qm "1.45.0" && praxis verify --strict && praxis validate)
+          conditor status --target "$app"
+          # limen-fsharp's NuGet feed is proven in process (WI-0097), so doctor is healthy.
+          conditor doctor --json --target "$app" > "$RUNNER_TEMP/kickoff-doctor.json"
+          jq -e '.healthy and any(.findings[]; .area == "limen-fsharp" and .severity == "info")' "$RUNNER_TEMP/kickoff-doctor.json"
+          conditor ci-policy check --target "$app" | tee "$RUNNER_TEMP/kickoff-ci-policy.txt"
+          grep -F "CI policy: PASS" "$RUNNER_TEMP/kickoff-ci-policy.txt"
+          # A repository initialized on 1.44.0 moves to 1.45.0 through upgrade
+          # --current: exactly Praxis 3.26.0 -> 3.27.1, Forma 1.0.1 -> 1.3.1, the
+          # Echelon theme 1.1.0 -> 1.1.3 and Folio 0.4.1 -> 0.4.3.
+          up="$RUNNER_TEMP/kickoff-1440-up"; repo_at "$up" "$SET_1440_PATH"
+          manifest 3.26.0 1.0.1 1.1.0 0.4.1 "$SET_1440_SHA256" > "$up/conditor.json"
+          uphome="$RUNNER_TEMP/kickoff-home-1440"; mkdir -p "$uphome"
+          upargs=(--resolved-set "$SET_1440_PATH" --resolved-set-sha256 "$SET_1440_SHA256" --home "$uphome")
+          conditor workstation plan "${upargs[@]}" --json > "$RUNNER_TEMP/up-ws-plan.json"
+          conditor workstation apply "${upargs[@]}" --target-id conditor-ci-kickoff-1440 --authorize "$(jq -r .digest "$RUNNER_TEMP/up-ws-plan.json")"
+          PATH="$uphome/.local/bin:$PATH" conditor init --target "$up"
+          (cd "$up" && npm install --ignore-scripts --no-audit --no-fund && git add -A && git commit -qm "1.44.0")
+          export PATH="$uphome/.local/bin:$PATH"
+          praxis --version | grep -Fx "praxis 3.26.0"
+          upgrade=(upgrade --current --resolved-set "$SET_1450_PATH" --resolved-set-sha256 "$SET_1450_SHA256" --target "$up" --home "$uphome")
+          conditor "${upgrade[@]}" --check | tee "$RUNNER_TEMP/up-check.txt"
+          sed -n '/version transitions:/,/workstation effects:/p' "$RUNNER_TEMP/up-check.txt" | grep -- ' -> ' | sed 's/^ *//' > "$RUNNER_TEMP/up-transitions.txt"
+          diff <(printf '%s\n' "praxis: 3.26.0 -> 3.27.1 [embedded-qualified-lifecycle]" "forma: 1.0.1 -> 1.3.1 [web-package-binding]" "echelon-theme: 1.1.0 -> 1.1.3 [web-package-binding]" "folio: 0.4.1 -> 0.4.3 [web-package-binding]") "$RUNNER_TEMP/up-transitions.txt"
+          if grep -E "crosses|REFUSED" "$RUNNER_TEMP/up-check.txt"; then exit 1; fi
+          conditor "${upgrade[@]}" --authorize "$(sed -n 's/^Plan digest: //p' "$RUNNER_TEMP/up-check.txt")" | tee "$RUNNER_TEMP/up-apply.txt"
+          completed=$(sed -n 's/^Current upgrade completed: //p' "$RUNNER_TEMP/up-apply.txt")
+          test "$(tr -d ' ' <<< "$completed" | tr ',' '\n' | sort | paste -sd,)" = "echelon-theme,folio,forma,praxis"
+          grep -F "second-plan version drift: none" "$RUNNER_TEMP/up-apply.txt"
+          praxis --version | grep -Fx "praxis 3.27.1"
+          jq -e '.installedVersion == "3.27.1"' "$up/.echelon/ros.json"
+          installed_web "$up" | tee "$RUNNER_TEMP/up-web.txt"
+          diff "$RUNNER_TEMP/kickoff-web.txt" "$RUNNER_TEMP/up-web.txt"
+          cmp <(jq -S .dependencies "$app/package.json") <(jq -S .dependencies "$up/package.json")
+          jq -e '[.capabilities.praxis.version, .capabilities.forma.version, .capabilities.folio.version] == ["3.27.1", "1.3.1", "0.4.3"]' "$up/.echelon/foundations.json"
+          git -C "$up" diff --quiet -- .github/workflows/praxis-validation.yml
+          (cd "$up" && npm install --no-audit --no-fund)
+          (cd "$up" && dotnet test App.slnx --configuration Release)
+          (cd "$up" && npm run test:browser)
+          (cd "$up" && git add -A && git commit -qm "1.45.0" && praxis verify --strict && praxis validate)
+          conditor status --target "$up"
+          conditor doctor --json --target "$up" > "$RUNNER_TEMP/up-doctor.json"
+          jq -e '.healthy' "$RUNNER_TEMP/up-doctor.json"
+          conditor ci-policy check --target "$up" | tee "$RUNNER_TEMP/up-ci-policy.txt"
+          grep -F "CI policy: PASS" "$RUNNER_TEMP/up-ci-policy.txt"
+
   host-tool-upgrade-boundary:
     needs: build-test
     runs-on: ubuntu-latest
