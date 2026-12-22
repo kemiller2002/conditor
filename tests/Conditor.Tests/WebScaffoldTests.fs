@@ -2413,6 +2413,101 @@ let runKickoffSet1450 (check: string -> bool -> unit) =
                          text.Contains "<PackageReference Include=\"EchelonFoundry.Limen.Routing\" Version=\"0.9.1\" />"
                          && text.Contains "<PackageReference Include=\"EchelonFoundry.Aegis.Core\" Version=\"2.0.2\" />")))
 
+/// echelon-current 1.46.0 (linux-x64), byte for byte what the Registry's own
+/// tools resolve for the proposed cut (echelon-registry#141, branch
+/// claude/ecstatic-ritchie-r9uuxq at 52c3612,
+/// channels/echelon-current/linux-x64.json, sha256 d47e5626...; set record
+/// sets/echelon-current/1.46.0.json sha256 43358a54...): the approved 1.45.0
+/// with only Fides 0.3.0 -> 0.4.0. Fides is a NuGet library without a Conditor
+/// descriptor, installed through the release-asset feed on Registry authority;
+/// 0.4.0 ships a fifth package, EchelonFoundry.Fides.Authority. Fides is a
+/// REG-RU-007 declared component. No kickoff selection moves.
+let private echelonCurrent1460 =
+    Path.Combine(repositoryRoot, "tests", "fixtures", "registry", "echelon-current-1.46.0-linux-x64.json")
+
+let runKickoffSet1460 (check: string -> bool -> unit) =
+    if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
+        check "echelon-current 1.46.0 kickoff-set qualification (linux-x64 set) is skipped on this platform" true
+    else
+        let set = File.ReadAllBytes echelonCurrent1460
+
+        check "the vendored echelon-current 1.46.0 set is the Registry tools' resolution of the proposed cut"
+            (sha256Hex set = "d47e562690f361ef023a080bf527c225c487929c7ec5fe1974efb5ef8a8ca35d")
+
+        use document = JsonDocument.Parse set
+        use previous = JsonDocument.Parse(File.ReadAllBytes echelonCurrent1450)
+
+        let versions (root: JsonElement) =
+            root.GetProperty("components").EnumerateArray()
+            |> Seq.map (fun c -> c.GetProperty("systemId").GetString() |> Option.ofObj |> Option.defaultValue "", c.GetProperty("version").GetString() |> Option.ofObj |> Option.defaultValue "")
+            |> Map.ofSeq
+
+        let now = versions document.RootElement
+        let before = versions previous.RootElement
+
+        check "1.46.0 selects Fides 0.4.0 and keeps every other selection of 1.45.0"
+            (before |> Map.tryFind "fides" = Some "0.3.0"
+             && now |> Map.tryFind "fides" = Some "0.4.0"
+             && now.Remove "fides" = before.Remove "fides")
+
+        let fides =
+            document.RootElement.GetProperty("components").EnumerateArray()
+            |> Seq.tryFind (fun c -> c.GetProperty("systemId").GetString() = "fides")
+
+        let digests =
+            fides
+            |> Option.map (fun c ->
+                c.GetProperty("artifacts").EnumerateArray()
+                |> Seq.map (fun a ->
+                    let text (name: string) = a.GetProperty(name).GetString() |> Option.ofObj |> Option.defaultValue ""
+                    text "name", text "sha256")
+                |> Map.ofSeq)
+            |> Option.defaultValue Map.empty
+
+        check "1.46.0 selects Fides at tag v0.4.0, the release's commit and release record"
+            (fides
+             |> Option.exists (fun c ->
+                 c.GetProperty("distributionClass").GetString() = "nuget-library"
+                 && c.GetProperty("tag").GetString() = "v0.4.0"
+                 && c.GetProperty("commit").GetString() = "8ee7d8deed4502d1aafe6d285d1ac43c79ed34d9"
+                 && c.GetProperty("releaseManifest").GetProperty("sha256").GetString() = "927720f597a80020f7fa1ad7880baa7d616985466ef9edb9bb831de522d3a060"))
+
+        check "1.46.0 selects the five Fides 0.4.0 packages at their release-asset digests"
+            ([ "EchelonFoundry.Fides.0.4.0.nupkg", "5f5ec1ea24a43f14b19bb6bf2d0f949d410cc630b9886a935d1318c0ab413cc0"
+               "EchelonFoundry.Fides.Arca.0.4.0.nupkg", "648a24e8d40d53a4c3205d7792c1512be0676c3e480391e5e5043d4f2acd6747"
+               "EchelonFoundry.Fides.Authority.0.4.0.nupkg", "d157528b850fc94647b9a91c102219312cf63d78c72dae4533aa0c5511c5e7af"
+               "EchelonFoundry.Fides.Client.0.4.0.nupkg", "1fef89035fe9a1c89fbefd7e6b697d7a88ec9846901e4031f22d38677811b544"
+               "EchelonFoundry.Fides.Hosting.0.4.0.nupkg", "e06076bb40652393790f93c8717b1d9bcb44adf863b8bb70567278d6a21c8009" ]
+             |> List.forall (fun (name, sha256) -> digests |> Map.tryFind name = Some sha256)
+             && (digests |> Map.filter (fun name _ -> name.EndsWith ".nupkg")).Count = 5)
+
+        check "Fides, the only selection 1.46.0 moves, has no Conditor component descriptor"
+            (Registry.tryFind "fides" |> Option.isNone)
+
+        check "Conditor still qualifies every 1.46.0 selection that has a component descriptor at exactly the selected version"
+            (EchelonCurrent.selections
+             |> List.forall (fun (id, version) ->
+                 (now |> Map.tryFind id |> Option.forall ((=) version))
+                 && Registry.qualifiedVersions id |> Option.exists (Set.contains version)))
+
+        match Workstation.ResolvedReleaseSets.loadFile "linux-x64" echelonCurrent1460 (sha256Hex set), Workstation.ResolvedReleaseSets.loadFile "linux-x64" echelonCurrent1450 (sha256Hex (File.ReadAllBytes echelonCurrent1450)) with
+        | Ok profile, Ok earlier ->
+            let tools (found: Workstation.WorkstationProfile) =
+                found.Components |> List.map (fun (c: Workstation.ProfileComponent) -> c.Id, c.Version, c.Tag) |> List.sort
+
+            check "the workstation installs the same native tools from 1.46.0 as from 1.45.0, and none for Fides, a NuGet library"
+                (tools profile = tools earlier && profile.Components |> List.forall (fun (c: Workstation.ProfileComponent) -> c.Id <> "fides"))
+        | Error error, _
+        | _, Error error -> check $"the workstation loads echelon-current 1.46.0 and 1.45.0: {error}" false
+
+        withTarget (fun target ->
+            match planUnderAuthority target set kickoffComponents1450, planUnderAuthority target (File.ReadAllBytes echelonCurrent1450) kickoffComponents1450 with
+            | Ok plan, Ok earlier ->
+                check "under 1.46.0 the kickoff manifest plans the same pins and the same scaffold as under 1.45.0"
+                    (dependenciesOf plan = dependenciesOf earlier && scaffoldFiles plan = scaffoldFiles earlier)
+            | Error errors, _
+            | _, Error errors -> check $"the kickoff manifest plans under echelon-current 1.46.0: {joined errors}" false)
+
 let runRegistryDistribution (check: string -> bool -> unit) =
     if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
         check "Registry distribution scaffold fixtures (linux-x64 sets) are skipped on this platform" true

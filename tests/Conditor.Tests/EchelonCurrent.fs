@@ -10,7 +10,9 @@ module EchelonCurrent
 /// 1.0.1 -> 1.3.1, Folio 0.4.1 -> 0.4.3 and the Echelon theme 1.1.0 -> 1.1.3
 /// (qualified in Conditor 0.10.33), and Dokimos 0.12.0 -> 0.13.0, which has no
 /// descriptor. 1.44.0 moved only Fides, Dokimos, Strata and limen-fsharp, none
-/// of which has a descriptor. Arca, Dokimos,
+/// of which has a descriptor, and 1.46.0 (echelon-registry#141, sha256
+/// d47e5626...) moves only Fides 0.3.0 -> 0.4.0, so this list is also 1.46.0's.
+/// Arca, Dokimos,
 /// Percepta Semantic, Strata, Fides, Summa Contracts and Limen F# are selected
 /// but have no Conditor descriptor (Conditor installs Arca through the
 /// release-asset NuGet feed on Registry authority). When the channel moves,

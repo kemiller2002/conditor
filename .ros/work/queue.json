@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "repository": "conditor",
-  "nextSeq": 99,
+  "nextSeq": 103,
   "items": [
     {
       "id": "WI-0001",
@@ -2264,6 +2264,27 @@
       "attachments": [],
       "createdAt": "2026-12-10T07:35:25.035Z",
       "updatedAt": "2026-12-10T07:44:05.618Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
+    },
+    {
+      "id": "WI-0102",
+      "title": "Qualify the echelon-current 1.46.0 kickoff set (Fides 0.4.0); Conditor 0.10.36",
+      "description": null,
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-22T18:00:43.000Z",
+      "updatedAt": "2026-12-22T18:01:11.000Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
