@@ -4,6 +4,19 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## 0.10.36
+
+- **echelon-current 1.46.0 kickoff-set qualification** (echelon-registry#141).
+  The linux-x64 set (sha256 d47e5626...) is vendored. Against 1.45.0 it moves
+  only Fides 0.3.0 -> 0.4.0, a NuGet library without a Conditor descriptor
+  that Conditor installs through the release-asset feed on Registry
+  authority. Fides 0.4.0 ships a fifth package,
+  `EchelonFoundry.Fides.Authority`. `WebScaffoldTests.runKickoffSet1460`
+  checks the set against the published release digests, that no descriptor
+  selection or native tool moves, and that the kickoff manifest plans the same
+  scaffold as under 1.45.0. No Conditor source changes; no qualified version
+  is added or removed.
+
 ## 0.10.35
 
 - **Qualifies Praxis 3.27.1** (echelon-registry#139), so REG-RU-007 lets
