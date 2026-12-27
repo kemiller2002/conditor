@@ -49,14 +49,14 @@ jobs:
           fi
 
       - name: Checkout Conditor
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: conditor-source
           persist-credentials: false
 
       - name: Create GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         with:
           client-id: ${{ vars.CONDITOR_APP_CLIENT_ID }}
           private-key: ${{ secrets.CONDITOR_APP_PRIVATE_KEY }}
@@ -78,7 +78,7 @@ jobs:
             exit 3
           fi
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
 

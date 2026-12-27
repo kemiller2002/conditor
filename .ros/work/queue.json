@@ -2295,6 +2295,27 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0103",
+      "title": "Pin workflow actions to commits, in scaffolded repositories too",
+      "description": "Name every external GitHub Action by commit, in Conditor's own workflows and in the ones its scaffolds write.",
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-27T21:33:31.000Z",
+      "updatedAt": "2026-12-27T21:33:31.000Z",
+      "createdBy": "claude-code",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "manual",
+      "sourceReference": null
     }
   ]
 }
