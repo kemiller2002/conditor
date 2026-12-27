@@ -108,4 +108,4 @@
 | WI-0100 | Qualify Praxis 3.27.1 and the echelon-current 1.45.0 kickoff set (echelon-registry#139); Conditor 0.10.35 | complete |  | medium |
 | WI-0101 | echelon-registry-139-qualification: Actions evaluated the per-ref group literal inside the run script, so the CIP-001 grep could not match on GitHub | complete |  | medium |
 | WI-0102 | Qualify the echelon-current 1.46.0 kickoff set (Fides 0.4.0); Conditor 0.10.36 | active |  | medium |
-| WI-0103 | Pin workflow actions to commits, in scaffolded repositories too | ready |  | medium |
+| WI-0103 | Pin workflow actions to commits, in scaffolded repositories too | complete |  | medium |

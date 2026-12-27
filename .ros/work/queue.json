@@ -2302,10 +2302,10 @@
       "description": "Name every external GitHub Action by commit, in Conditor's own workflows and in the ones its scaffolds write.",
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-27T21:33:31.000Z",
-      "updatedAt": "2026-12-27T21:33:31.000Z",
+      "updatedAt": "2026-12-27T21:33:40.000Z",
       "createdBy": "claude-code",
       "createdByActor": {
         "kind": "agent",

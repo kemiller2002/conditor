@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-27T21:33:31.000Z",
+  "updatedAt": "2026-12-27T21:33:40.000Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4700,13 +4700,43 @@
     {
       "id": "WI-0103",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-27T21:33:31.000Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/Scaffolding.fs"
+        },
+        {
+          "type": "tests",
+          "path": "docs/evidence/WI-0103-action-pins.txt"
+        }
+      ],
+      "updatedAt": "2026-12-27T21:33:40.000Z",
       "telemetryExecutionIds": [
         "EXE-20261227T213332609Z-19425d02"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "096dfdfa43e3c8c6551f6236",
+        "recordedAt": "2026-12-27T21:33:39.000Z",
+        "executionId": "EXE-20261227T213332609Z-19425d02",
+        "repository": "conditor",
+        "branch": "claude/pin-actions",
+        "commit": "aaa56229e029feb1b40e46e7b9e272912dbf03f5",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/pin-actions",
+        "remoteCommit": "aaa56229e029feb1b40e46e7b9e272912dbf03f5",
+        "summary": "Pin workflow actions to commits, in scaffolded repositories too: applied and pushed",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-27T21:33:40.000Z"
     }
   ]
 }
