@@ -104,6 +104,16 @@ let run (check: string -> bool -> unit) =
             let build = ".github/workflows/build-and-test.yml"
             let deploy = ".github/workflows/deploy-pages.yml"
 
+            check "every action a scaffolded workflow uses is pinned to a full commit"
+                (files
+                 |> Map.filter (fun path _ -> path.StartsWith(".github/workflows/", StringComparison.Ordinal))
+                 |> Map.forall (fun _ text ->
+                     System.Text.RegularExpressions.Regex.Matches(text, @"uses:\s*([^\s#]+)")
+                     |> Seq.forall (fun m ->
+                         let reference = m.Groups[1].Value
+                         reference.StartsWith("./", StringComparison.Ordinal)
+                         || System.Text.RegularExpressions.Regex.IsMatch(reference, "@[0-9a-f]{40}$"))))
+
             check "web scaffold emits exactly the application repository surface"
                 (Set.ofList expectedPaths = (files |> Map.keys |> Set.ofSeq))
 
@@ -199,7 +209,7 @@ let run (check: string -> bool -> unit) =
 
             check "Chromium is cached under the installed Playwright version"
                 (has "node_modules/playwright-core/package.json" build
-                 && has "uses: actions/cache@v4" build
+                 && has "uses: actions/cache@" build
                  && has "path: ~/.cache/ms-playwright" build
                  && has "key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}" build
                  && has "SEGMENT_DOWNLOAD_TIMEOUT_MINS: \"2\"" build)
@@ -224,8 +234,8 @@ let run (check: string -> bool -> unit) =
                 (has "if: vars.DEPLOY_TARGET == 'github-pages'" deploy
                  && has "npm run build" deploy
                  && has "dist/index.html" deploy
-                 && has "uses: actions/upload-pages-artifact@v3" deploy
-                 && has "uses: actions/deploy-pages@v4" deploy)
+                 && has "uses: actions/upload-pages-artifact@" deploy
+                 && has "uses: actions/deploy-pages@" deploy)
 
             // Indy-init ODR-COMP-P13: the test deploy connection and the artifact credential scan.
             check "only the deploy build receives the test connection secrets, opted in explicitly"

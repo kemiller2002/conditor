@@ -23,8 +23,8 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -149,8 +149,8 @@ jobs:
     env:
       ORDO_VERSION: ${{ matrix.ordo }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -214,11 +214,11 @@ jobs:
       SET_123_COMMIT: 29aa5ed9fcda2401a80ff22c498263f53c0c0eb1
       SET_123_SHA256: fd7006ea1ad6a8d37a565b6beea7528ff9af494c97366ac17a9c21ac6ac76a91
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -667,11 +667,11 @@ jobs:
       REGISTRY_COMMIT: f0e45db563e57b0d69deafaf007a7702ca4bded4
       CURRENT_SET_SHA256: cd8d8d0482c5c4750f4bb31d28bc79e9597d3be4f6264955691e3aebd86cb6d2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -1100,8 +1100,8 @@ jobs:
       SET_127_PATH: tests/fixtures/registry/echelon-current-1.27.0-linux-x64.json
       SET_127_SHA256: 7cfb3e2beab0777e849e090bc85c0755f2b841e3430b9c125addfe332d091734
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1143,8 +1143,8 @@ jobs:
       SET_128_PATH: tests/fixtures/registry/echelon-current-1.28.0-linux-x64.json
       SET_128_SHA256: 5aee6c3c355dbb1b556d7a1dba9db80ece9c88862f31239c3558c441bb7abc67
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1193,8 +1193,8 @@ jobs:
       SET_129_PATH: tests/fixtures/registry/echelon-current-1.29.0-linux-x64.json
       SET_129_SHA256: d3774e7a24c0df9728ec2fcec197aa2582cfc612c642342c800d64aa4583a290
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1250,8 +1250,8 @@ jobs:
       SET_131_PATH: tests/fixtures/registry/echelon-current-1.31.0-linux-x64.json
       SET_131_SHA256: 4d30d15f3b268a0b2673d511d092d592c086eadc985283606b536e6c027287d8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1309,8 +1309,8 @@ jobs:
       SET_133_PATH: tests/fixtures/registry/echelon-current-1.33.0-linux-x64.json
       SET_133_SHA256: de658f5aba301b7c588787d1ff3ca9fd64aad01852af53d8915eb43804401ac7
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1371,8 +1371,8 @@ jobs:
       SET_134_PATH: tests/fixtures/registry/echelon-current-1.34.0-linux-x64.json
       SET_134_SHA256: 7765bdb328792c8b77dc198d531dcd0e19fee50d6b4ddc5a850518f40063aceb
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1434,8 +1434,8 @@ jobs:
       SET_135_PATH: tests/fixtures/registry/echelon-current-1.35.0-linux-x64.json
       SET_135_SHA256: bc0f95150a2abc1850340bfddc3b94814820aa1ed0ed10687ecd029ec9398aab
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1512,8 +1512,8 @@ jobs:
       SET_136_PATH: tests/fixtures/registry/echelon-current-1.36.0-linux-x64.json
       SET_136_SHA256: 1189bc9bcb90dbc375d3af829569455349f17e2be3941da46230e57d83161797
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1579,8 +1579,8 @@ jobs:
       SET_137_PATH: tests/fixtures/registry/echelon-current-1.37.0-linux-x64.json
       SET_137_SHA256: bba3594ad1db8a4cee3550620c4a86dd5cbb5ce2f4bc183ea50951476b29ca91
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1644,8 +1644,8 @@ jobs:
       SET_1371_PATH: tests/fixtures/registry/echelon-current-1.37.1-linux-x64.json
       SET_1371_SHA256: 98220b45709ad15edc5be2b820598eb8fc9e498a2cfa9af696f2a83fa5f944fd
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1710,8 +1710,8 @@ jobs:
       SET_1372_PATH: tests/fixtures/registry/echelon-current-1.37.2-linux-x64.json
       SET_1372_SHA256: 3902cb89380f0a63e6987607bb5a69a7309b69e4dfaf2792ef1614d371937d86
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1776,8 +1776,8 @@ jobs:
       SET_1380_PATH: tests/fixtures/registry/echelon-current-1.38.0-linux-x64.json
       SET_1380_SHA256: b92b3be81d45ffb75d04b468e7402ec16c0c5e7da03ca659c3dddf9056750fa2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1841,8 +1841,8 @@ jobs:
       SET_1390_PATH: tests/fixtures/registry/echelon-current-1.39.0-linux-x64.json
       SET_1390_SHA256: b6510138864cb3c42ee79542b8bd3995150ce4b4ef7a19cb6d831fcdcdaf1cfe
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1905,8 +1905,8 @@ jobs:
       SET_1400_PATH: tests/fixtures/registry/echelon-current-1.40.0-linux-x64.json
       SET_1400_SHA256: 2469c310c72b9e0bdade0eb4a7b491c4a987382109d58725e7c5631c98524253
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -1969,8 +1969,8 @@ jobs:
       SET_1410_PATH: tests/fixtures/registry/echelon-current-1.41.0-linux-x64.json
       SET_1410_SHA256: daa69508d7509ee422023e12f213eebbd4842f5f6968f2f27890c5244b53050b
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -2033,8 +2033,8 @@ jobs:
       SET_1420_PATH: tests/fixtures/registry/echelon-current-1.42.0-linux-x64.json
       SET_1420_SHA256: 6be3bc97fbdd314abc4c712c2b1b47c1a18487995d9e1b9db445b4d141a8ee8a
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -2098,8 +2098,8 @@ jobs:
       SET_1430_PATH: tests/fixtures/registry/echelon-current-1.43.0-linux-x64.json
       SET_1430_SHA256: 4851c24d52cf3a7ef6dd2ccec26ef7a97c769dd06076b51dfede387c5a8cf8c9
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -2176,11 +2176,11 @@ jobs:
       CANDIDATE_PATH: tests/fixtures/qualification/echelon-registry-130-candidate-linux-x64.json
       CANDIDATE_SHA256: c6dcdd665427015c75d780b854dcf11e29731ce2854b27c300185bb0971db809
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -2258,11 +2258,11 @@ jobs:
       CANDIDATE_PATH: tests/fixtures/qualification/echelon-registry-135-candidate-linux-x64.json
       CANDIDATE_SHA256: 554c632ca5647df23fcbac7bd2517bf512ece6ae31e86ce2c608b5c1ba5bb1e0
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -2343,11 +2343,11 @@ jobs:
       SET_1430_PATH: tests/fixtures/registry/echelon-current-1.43.0-linux-x64.json
       SET_1430_SHA256: 4851c24d52cf3a7ef6dd2ccec26ef7a97c769dd06076b51dfede387c5a8cf8c9
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -2454,11 +2454,11 @@ jobs:
       CANDIDATE_135_PATH: tests/fixtures/qualification/echelon-registry-135-candidate-linux-x64.json
       CANDIDATE_135_SHA256: 554c632ca5647df23fcbac7bd2517bf512ece6ae31e86ce2c608b5c1ba5bb1e0
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -2583,11 +2583,11 @@ jobs:
       SET_1440_PATH: tests/fixtures/registry/echelon-current-1.44.0-linux-x64.json
       SET_1440_SHA256: 80854f5294ccf80c9b3607051e20b4e853c56510f5ff52046468ea3bac27d34a
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: dotnet restore Conditor.slnx
@@ -2721,8 +2721,8 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -2756,8 +2756,8 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -2786,8 +2786,8 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -2963,8 +2963,8 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
@@ -3046,16 +3046,16 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Check out frozen Registry authority
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: kemiller2002/echelon-registry
           ref: c174b8937b9ad3f543a020f737db4eca5fad6317
           path: registry-freeze
 
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
 
@@ -3154,8 +3154,8 @@ jobs:
     needs: build-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore Conditor.slnx
