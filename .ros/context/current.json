@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-28T10:01:32Z",
+  "updatedAt": "2026-12-28T10:01:36Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4783,13 +4783,44 @@
     {
       "id": "WI-0105",
       "type": "task",
-      "state": "active",
-      "semanticState": "active",
-      "evidence": [],
-      "updatedAt": "2026-12-28T10:01:32Z",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/FirstCommit.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/FirstCommitTests.fs"
+        }
+      ],
+      "updatedAt": "2026-12-28T10:01:36Z",
       "telemetryExecutionIds": [
         "EXE-20261228T100132912Z-e86af0ae"
-      ]
+      ],
+      "latestCheckpoint": {
+        "id": "e278dc69587cede3113842a3",
+        "recordedAt": "2026-12-28T10:01:35Z",
+        "executionId": "EXE-20261228T100132912Z-e86af0ae",
+        "repository": "conditor",
+        "branch": "claude/repo-create-refuses-unlisted",
+        "commit": "ee52cd49e3e6041a416d2567c9965e04d7e539ac",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/repo-create-refuses-unlisted",
+        "remoteCommit": "ee52cd49e3e6041a416d2567c9965e04d7e539ac",
+        "summary": "First commit holds only checked files; others are named and need an explicit option; 2089 tests pass",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-28T10:01:36Z",
+      "conclusion": "First commit holds only checked files; others are named and need an explicit option; 2089 tests pass"
     }
   ]
 }

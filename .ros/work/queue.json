@@ -2344,10 +2344,10 @@
       "description": null,
       "tags": [],
       "priority": "medium",
-      "status": "ready",
+      "status": "complete",
       "attachments": [],
       "createdAt": "2026-12-28T10:01:31Z",
-      "updatedAt": "2026-12-28T10:01:32Z",
+      "updatedAt": "2026-12-28T10:01:36Z",
       "createdBy": "unknown",
       "createdByActor": {
         "kind": "agent",
