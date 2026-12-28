@@ -217,11 +217,122 @@ module NugetFeed =
         | null -> None
         | value -> Some value.Value
 
+    /// The entries .NET uses in a section. It first drops every entry equal to
+    /// an earlier one, whatever its letter case, and so every <clear/> but the
+    /// first; then that <clear/> drops the entries before it.
+    let private active (name: string) (section: XElement option) : XElement list =
+        let identity (entry: XElement) =
+            let attributes = entry.Attributes() |> Seq.map (fun a -> a.Name.LocalName, a.Value.ToLowerInvariant()) |> Seq.sort |> List.ofSeq
+            entry.Name.LocalName, attributes, String.Concat(entry.Nodes())
+
+        let entries =
+            section
+            |> Option.map (fun node -> node.Elements() |> List.ofSeq)
+            |> Option.defaultValue []
+            |> List.distinctBy identity
+
+        entries
+        |> List.tryFindIndex (fun entry -> entry.Name = element "clear")
+        |> Option.map (fun cleared -> entries |> List.skip (cleared + 1))
+        |> Option.defaultValue entries
+        |> List.filter (fun entry -> entry.Name = element name)
+
+    /// Puts an entry first in a section, but after any <clear/>.
+    let private addFirst (section: XElement) (entry: XElement) =
+        match section.Elements(element "clear") |> Seq.tryLast with
+        | Some clear -> clear.AddAfterSelf entry
+        | None -> section.AddFirst entry
+
+    [<Literal>]
+    let private PublicKey = "nuget.org"
+
+    [<Literal>]
+    let private PublicAddress = "https://api.nuget.org/v3/index.json"
+
+    let private isKey (expected: string) (key: string) = String.Equals(key, expected, StringComparison.OrdinalIgnoreCase)
+
+    let private hasKey (expected: string) (entry: XElement) =
+        attribute "key" entry |> Option.exists (isKey expected)
+
+    /// Removes the entries of a key that .NET already drops. Left before a
+    /// <clear/>, one can still make .NET drop or refuse its replacement.
+    let private removeDropped (section: XElement) (name: string) (key: string) =
+        section.Elements(element name) |> Seq.filter (hasKey key) |> List.ofSeq |> List.iter _.Remove()
+
+    /// One name for every address of nuget.org; any other address is itself.
+    let private address (value: string) =
+        match Uri.TryCreate(value, UriKind.Absolute) with
+        | true, uri when (uri |> Option.ofObj |> Option.exists (fun known -> Set.contains known.Host (set [ "api.nuget.org"; "www.nuget.org"; "nuget.org" ]))) -> PublicAddress
+        | _ -> value
+
+    /// A package source mapping: each source, and the patterns it serves.
+    let private mappingOf (patterns: (string * string list) list) =
+        XElement(
+            element "packageSourceMapping",
+            [| for key, served in patterns ->
+                   XElement(
+                       element "packageSource",
+                       XAttribute(element "key", key),
+                       [| for pattern in served -> XElement(element "package", XAttribute(element "pattern", pattern)) |]
+                   ) |]
+        )
+
+    /// Why a file without a mapping cannot be mapped safely. .NET searches
+    /// only mapped sources, and Conditor maps everything but its own packages
+    /// to nuget.org, so any other active source would no longer be searched,
+    /// and its private package ids would be looked up on nuget.org.
+    let private unmappedSources (root: XElement) : string option =
+        let section (name: string) = root.Element(element name) |> Option.ofObj
+        let entries name = active "add" (section name)
+
+        let disabled =
+            entries "disabledPackageSources" |> List.choose (attribute "key") |> Set.ofList
+
+        // .NET reads only the first of two entries with one key.
+        let sources =
+            entries "packageSources"
+            |> List.map (fun add -> attribute "key" add |> Option.defaultValue "", attribute "value" add |> Option.defaultValue "" |> address)
+            |> List.distinctBy (fun (key, _) -> key.ToLowerInvariant())
+
+        let enabled =
+            sources |> List.filter (fun (key, _) -> not (disabled.Contains key || isKey SourceKey key))
+
+        // Where `*` goes; None when that source is disabled.
+        let everythingElse =
+            if disabled |> Set.exists (isKey PublicKey) then
+                None
+            else
+                sources
+                |> List.tryFind (fst >> isKey PublicKey)
+                |> Option.map snd
+                |> Option.orElse (Some PublicAddress)
+
+        match enabled |> List.filter (fun (key, value) -> not (isKey PublicKey key) && Some value <> everythingElse) with
+        | [] -> None
+        | lost ->
+            // Without <clear/>, nuget.org normally comes from the user's own
+            // configuration, so it needs a mapping too.
+            let inherited =
+                section "packageSources" |> Option.exists (fun node -> node.Element(element "clear") |> isNull)
+                && everythingElse.IsSome
+                && not (enabled |> List.exists (fun (key, value) -> isKey PublicKey key || value = PublicAddress))
+
+            let keys = (enabled |> List.map fst) @ (if inherited then [ PublicKey ] else [])
+            let named = lost |> List.map fst |> String.concat ", "
+
+            String.concat
+                "\n"
+                [ $"NuGet.config names package sources that no package source mapping covers: {named}. With Conditor's feed .NET would stop searching them and look up their packages on nuget.org, so nothing was changed."
+                  "Add these lines inside <configuration>, in place of any source mapping section already there, and run Conditor again:"
+                  (mappingOf (keys |> List.map (fun key -> key, [ "*" ]))).ToString()
+                  "They keep every source searched for every package, as now. To look up private packages only in their own source, replace its \"*\" with their id prefix, such as \"Company.*\"." ]
+            |> Some
+
     /// NuGet.config with the feed source and a package source mapping that
     /// sends exactly `packageIds` to the feed and everything else where it
     /// went before (nuget.org when nothing was mapped). Existing content is
-    /// kept. A conflicting source key, or a package id another source already
-    /// maps, is refused rather than overridden.
+    /// kept. A conflicting source key, a package id another source already
+    /// maps, or another source without any mapping is refused.
     let configure (existing: string option) (packageIds: string list) : Result<string, string> =
         try
             let document =
@@ -243,22 +354,22 @@ module NugetFeed =
 
                 let sources = child "packageSources"
 
-                let adds =
-                    sources.Elements(element "add")
-                    |> Seq.map (fun add -> attribute "key" add, attribute "value" add)
-                    |> List.ofSeq
+                let adds = active "add" (Some sources)
 
-                let hadMapping = root.Element(element "packageSourceMapping") |> isNull |> not
                 let mapping = child "packageSourceMapping"
+                let mapped () = active "packageSource" (Some mapping)
+                // A section that maps nothing is no mapping to .NET.
+                let hadMapping = not (mapped ()).IsEmpty
+                let unmapped = if hadMapping then None else unmappedSources root
 
                 let mappedElsewhere =
-                    mapping.Elements(element "packageSource")
-                    |> Seq.filter (fun source -> attribute "key" source <> Some SourceKey)
-                    |> Seq.collect (fun source ->
+                    mapped ()
+                    |> List.filter (hasKey SourceKey >> not)
+                    |> List.collect (fun source ->
                         source.Elements(element "package")
                         |> Seq.choose (attribute "pattern")
-                        |> Seq.map (fun pattern -> attribute "key" source |> Option.defaultValue "", pattern))
-                    |> List.ofSeq
+                        |> Seq.map (fun pattern -> attribute "key" source |> Option.defaultValue "", pattern)
+                        |> List.ofSeq)
 
                 let conflicts =
                     packageIds
@@ -267,42 +378,46 @@ module NugetFeed =
                         |> List.tryFind (fun (_, pattern) -> String.Equals(pattern, id, StringComparison.OrdinalIgnoreCase))
                         |> Option.map (fun (key, _) -> $"NuGet.config already maps {id} to package source '{key}'"))
 
-                match adds |> List.tryFind (fun (key, _) -> key = Some SourceKey) with
-                | Some(_, value) when value <> Some FeedDirectory ->
+                match adds |> List.tryFind (hasKey SourceKey) with
+                | Some known when attribute "value" known <> Some FeedDirectory ->
+                    let value = attribute "value" known
                     Error $"NuGet.config already defines package source '{SourceKey}' as '{value |> Option.defaultValue String.Empty}', not '{FeedDirectory}'"
                 | _ when not conflicts.IsEmpty -> Error(String.concat "; " conflicts)
+                | _ when unmapped.IsSome -> Error unmapped.Value
                 | known ->
                     if known.IsNone then
+                        removeDropped sources "add" SourceKey
                         sources.Add(XElement(element "add", XAttribute(XName.Get "key", SourceKey), XAttribute(XName.Get "value", FeedDirectory)))
 
                     // A mapping, once present, must cover every package. When
                     // there was none, everything else keeps coming from
                     // nuget.org, which this file then declares explicitly.
                     if not hadMapping then
-                        let hasNugetOrg =
-                            adds |> List.exists (fun (key, _) -> key = Some "nuget.org")
+                        if not (adds |> List.exists (hasKey PublicKey)) then
+                            removeDropped sources "add" PublicKey
 
-                        if not hasNugetOrg then
-                            sources.AddFirst(
-                                XElement(
+                            addFirst
+                                sources
+                                (XElement(
                                     element "add",
-                                    XAttribute(XName.Get "key", "nuget.org"),
-                                    XAttribute(XName.Get "value", "https://api.nuget.org/v3/index.json"),
+                                    XAttribute(XName.Get "key", PublicKey),
+                                    XAttribute(XName.Get "value", PublicAddress),
                                     XAttribute(XName.Get "protocolVersion", "3")
-                                )
-                            )
+                                ))
 
-                        mapping.Add(XElement(element "packageSource", XAttribute(XName.Get "key", "nuget.org"), XElement(element "package", XAttribute(XName.Get "pattern", "*"))))
+                        removeDropped mapping "packageSource" PublicKey
+                        mapping.Add(XElement(element "packageSource", XAttribute(XName.Get "key", PublicKey), XElement(element "package", XAttribute(XName.Get "pattern", "*"))))
 
                     let vendor =
                         match
-                            mapping.Elements(element "packageSource")
-                            |> Seq.tryFind (fun source -> attribute "key" source = Some SourceKey)
+                            mapped ()
+                            |> List.tryFind (hasKey SourceKey)
                         with
                         | Some found -> found
                         | None ->
+                            removeDropped mapping "packageSource" SourceKey
                             let created = XElement(element "packageSource", XAttribute(XName.Get "key", SourceKey))
-                            mapping.AddFirst created
+                            addFirst mapping created
                             created
 
                     let present =
@@ -332,17 +447,8 @@ module NugetFeed =
             match document.Root with
             | null -> [ "NuGet.config has no root element" ]
             | root ->
-                let sources =
-                    root.Element(element "packageSources")
-                    |> Option.ofObj
-                    |> Option.map (fun node -> node.Elements(element "add") |> List.ofSeq)
-                    |> Option.defaultValue []
-
-                let mappings =
-                    root.Element(element "packageSourceMapping")
-                    |> Option.ofObj
-                    |> Option.map (fun node -> node.Elements(element "packageSource") |> List.ofSeq)
-                    |> Option.defaultValue []
+                let sources = active "add" (root.Element(element "packageSources") |> Option.ofObj)
+                let mappings = active "packageSource" (root.Element(element "packageSourceMapping") |> Option.ofObj)
 
                 let mappedTo id =
                     mappings
@@ -352,11 +458,11 @@ module NugetFeed =
                         |> Seq.exists (fun pattern -> String.Equals(pattern, id, StringComparison.OrdinalIgnoreCase)))
                     |> List.choose (attribute "key")
 
-                [ if not (sources |> List.exists (fun add -> attribute "key" add = Some SourceKey && attribute "value" add = Some FeedDirectory)) then
+                [ if not (sources |> List.exists (fun add -> hasKey SourceKey add && attribute "value" add = Some FeedDirectory)) then
                       $"NuGet.config does not define package source '{SourceKey}' as '{FeedDirectory}'"
                   for id in packageIds do
                       match mappedTo id with
-                      | [ SourceKey ] -> ()
+                      | [ key ] when isKey SourceKey key -> ()
                       | [] -> $"NuGet.config does not map {id} to '{SourceKey}'"
                       | keys ->
                           let named = String.concat ", " keys
@@ -364,48 +470,82 @@ module NugetFeed =
         with :? Xml.XmlException as ex ->
             [ $"NuGet.config is not valid XML: {ex.Message}" ]
 
-    let private versionAttribute = Regex("""(?<prefix><(?:PackageVersion|PackageReference)\b[^>]*?\bInclude\s*=\s*"(?<id>[^"]+)"[^>]*?\bVersion\s*=\s*")(?<version>[^"]*)(?<suffix>")""", RegexOptions.CultureInvariant ||| RegexOptions.IgnoreCase)
+    /// One version pin in an MSBuild file's text: where its version is written.
+    type VersionPin =
+        { PackageId: string
+          Version: string
+          /// The offset of the version in the text.
+          Index: int }
+
+    let private patternOptions =
+        RegexOptions.CultureInvariant ||| RegexOptions.IgnoreCase ||| RegexOptions.Singleline
+
+    /// A PackageReference or PackageVersion element, or a comment, which is
+    /// skipped so that nothing inside it counts.
+    let private packageItem =
+        Regex(
+            """<!--.*?-->|<(?<item>PackageVersion|PackageReference)\b(?<attributes>(?:[^>"']|"[^"]*"|'[^']*')*?)(?:/>|>(?:(?<body>.*?)</\k<item>\s*>)?)""",
+            patternOptions
+        )
+
+    let private xmlAttribute =
+        Regex("""(?<name>[\w:.-]+)\s*=\s*(?:"(?<value>[^"]*)"|'(?<value>[^']*)')""", patternOptions)
+
+    let private versionElement =
+        Regex("""<!--.*?-->|<(?<name>Version|VersionOverride)\b(?:[^>"']|"[^"]*"|'[^']*')*>\s*(?<value>[^<]*?)\s*</\k<name>\s*>""", patternOptions)
 
     /// Every PackageReference or PackageVersion pin in one MSBuild file's
-    /// text, as (package id, version attribute) in document order.
-    let pins (text: string) : (string * string) list =
-        versionAttribute.Matches text
-        |> Seq.map (fun m -> m.Groups["id"].Value, m.Groups["version"].Value)
+    /// text, in document order: `Version` or `VersionOverride`, as an
+    /// attribute (in any order, in either quote) or as a child element. The
+    /// text is read rather than parsed, so moving a pin changes nothing else.
+    let locatePins (text: string) : VersionPin list =
+        let named (names: string list) (m: Match) =
+            names |> List.exists (fun name -> String.Equals(name, m.Groups["name"].Value, StringComparison.OrdinalIgnoreCase))
+
+        let versions = [ "Version"; "VersionOverride" ]
+
+        packageItem.Matches text
+        |> Seq.filter _.Groups["item"].Success
+        |> Seq.collect (fun item ->
+            let within (pattern: Regex) (group: string) =
+                let part = item.Groups[group]
+                pattern.Matches part.Value |> Seq.map (fun m -> part.Index, m) |> List.ofSeq
+
+            let attributes = within xmlAttribute "attributes"
+
+            match attributes |> List.tryFind (fun (_, m) -> named [ "Include"; "Update" ] m) with
+            | None -> []
+            | Some(_, id) ->
+                (attributes @ within versionElement "body")
+                |> List.filter (fun (_, m) -> named versions m)
+                |> List.map (fun (offset, m) ->
+                    { PackageId = id.Groups["value"].Value.Trim()
+                      Version = m.Groups["value"].Value
+                      Index = offset + m.Groups["value"].Index }))
         |> List.ofSeq
 
+    /// The pins of one MSBuild file's text as (package id, version).
+    let pins (text: string) : (string * string) list =
+        locatePins text |> List.map (fun pin -> pin.PackageId, pin.Version)
+
     /// Moves exact pins of the package ids from `fromVersion` to `toVersion`
-    /// in one MSBuild file's text (PackageVersion or PackageReference
-    /// `Version` attributes). Returns the new text and how many pins moved. A
-    /// pin of these ids at any other version or range is refused: Conditor
-    /// changes only what it can prove it set.
+    /// in one MSBuild file's text. Returns the new text and how many pins
+    /// moved. A pin of these ids at any other version, range or property is
+    /// refused: Conditor changes only what it can prove it set.
     let repin (packageIds: string list) (fromVersion: string) (toVersion: string) (text: string) : Result<string * int, string> =
         let ids = packageIds |> List.map (fun id -> id.ToLowerInvariant()) |> Set.ofList
+        let family = locatePins text |> List.filter (fun pin -> ids.Contains(pin.PackageId.ToLowerInvariant()))
 
-        let matches =
-            versionAttribute.Matches text
-            |> Seq.filter (fun m -> ids.Contains(m.Groups["id"].Value.ToLowerInvariant()))
-            |> List.ofSeq
-
-        match matches |> List.tryFind (fun m -> m.Groups["version"].Value <> fromVersion && m.Groups["version"].Value <> toVersion) with
-        | Some unexpected ->
-            let id = unexpected.Groups["id"].Value
-            let pinned = unexpected.Groups["version"].Value
-            Error $"{id} is pinned at '{pinned}', not exactly {fromVersion}"
+        match family |> List.tryFind (fun pin -> pin.Version <> fromVersion && pin.Version <> toVersion) with
+        | Some unexpected -> Error $"{unexpected.PackageId} is pinned at '{unexpected.Version}', not exactly {fromVersion}"
         | None ->
-            let mutable moved = 0
+            let moving = family |> List.filter (fun pin -> pin.Version = fromVersion)
 
-            let replaced =
-                versionAttribute.Replace(
-                    text,
-                    MatchEvaluator(fun m ->
-                        if ids.Contains(m.Groups["id"].Value.ToLowerInvariant()) && m.Groups["version"].Value = fromVersion then
-                            moved <- moved + 1
-                            m.Groups["prefix"].Value + toVersion + m.Groups["suffix"].Value
-                        else
-                            m.Value)
-                )
+            // From the last pin to the first, so earlier offsets still hold.
+            let moved =
+                List.foldBack (fun pin (current: string) -> current.Remove(pin.Index, fromVersion.Length).Insert(pin.Index, toVersion)) moving text
 
-            Ok(replaced, moved)
+            Ok(moved, moving.Length)
 
     /// How the feed obtains a package's bytes.
     type Fetch = NugetFeedPackage -> Result<byte array, string>
@@ -443,7 +583,50 @@ module NugetFeed =
     let private full (target: string) (relative: string) =
         Path.GetFullPath(Path.Combine(Path.GetFullPath target, relative))
 
-    let private nugetConfigPath target = full target "NuGet.config"
+    /// The repository's NuGet configuration file: the one .NET reads,
+    /// whatever its letter case, or `NuGet.config` when there is none. Names
+    /// come from the directory itself, so on a case-insensitive disk one file
+    /// is one name. Two are refused, because .NET reads only one of them, and
+    /// so is a spelling .NET does not read here.
+    let private nugetConfigPath (target: string) : Result<string, string> =
+        let expected = full target "NuGet.config"
+        // The spellings NuGet looks for where names are case-sensitive.
+        let readable = set [ "nuget.config"; "NuGet.config"; "NuGet.Config" ]
+
+        let present =
+            Directory.EnumerateFiles(full target ".")
+            |> Seq.map (PathText.fileNameOr "")
+            |> Seq.filter (fun name -> String.Equals(name, "NuGet.config", StringComparison.OrdinalIgnoreCase))
+            |> Seq.sort
+            |> List.ofSeq
+
+        match present with
+        | [] -> Ok expected
+        | [ name ] when readable.Contains name || File.Exists expected -> Ok(full target name)
+        | [ name ] -> Error $"{name} is a spelling .NET does not read on this system; rename it to NuGet.config"
+        | names ->
+            let listed = String.concat " and " names
+            Error $"{listed} are both present and .NET reads only one of them; merge them into nuget.config and delete the other"
+
+    /// The repository's configuration file, and its text with the feed mapped.
+    let private configured (target: string) (packageIds: string list) : Result<string * string, string> =
+        nugetConfigPath target
+        |> Result.bind (fun config ->
+            configure (if File.Exists config then Some(File.ReadAllText config) else None) packageIds
+            |> Result.map (fun text -> config, text))
+
+    /// Why the NuGet configuration would refuse this release's feed, read
+    /// while planning so that nothing is changed first.
+    let planProblems (target: string) (release: NugetFeedRelease) : string list =
+        try
+            if not (Directory.Exists(full target ".")) then
+                []
+            else
+                match configured target (release.Packages |> List.map _.PackageId) with
+                | Ok _ -> []
+                | Error problem -> [ problem ]
+        with ex ->
+            [ $"Unable to read the NuGet configuration: {ex.Message}" ]
 
     /// Problems with the feed in a repository: the lock must be exactly this
     /// release's, every package file must hold the Registry's bytes, and
@@ -451,7 +634,6 @@ module NugetFeed =
     /// the feed is established.
     let verify (target: string) (release: NugetFeedRelease) =
         let lock = full target (lockPath release)
-        let config = nugetConfigPath target
 
         [ if not (File.Exists lock) then
               $"{lockPath release} is missing"
@@ -467,10 +649,10 @@ module NugetFeed =
 
                   if observed <> package.Sha256 then
                       $"{packagePath package} is sha256:{observed}, not the Registry's sha256:{package.Sha256}"
-          if not (File.Exists config) then
-              "NuGet.config is missing"
-          else
-              yield! checkConfiguration (File.ReadAllText config) (release.Packages |> List.map _.PackageId) ]
+          match nugetConfigPath target with
+          | Error problem -> problem
+          | Ok config when not (File.Exists config) -> "NuGet.config is missing"
+          | Ok config -> yield! checkConfiguration (File.ReadAllText config) (release.Packages |> List.map _.PackageId) ]
 
     /// Every MSBuild project or props/targets file in a repository, outside
     /// build output, vendored and Conditor-owned directories.
@@ -520,11 +702,6 @@ module NugetFeed =
         | _ :: _ as errors -> Error errors
         | [] ->
             let verified = fetched |> List.choose (function Ok value -> Some value | Error _ -> None)
-            let config = nugetConfigPath target
-
-            let existingConfig =
-                if File.Exists config then Some(File.ReadAllText config) else None
-
             let ids = release.Packages |> List.map _.PackageId
 
             let repins =
@@ -537,10 +714,10 @@ module NugetFeed =
                         |> Result.mapError (fun error -> $"{Path.GetRelativePath(Path.GetFullPath target, path)}: {error}"))
                 | _ -> []
 
-            match configure existingConfig ids, repins |> List.choose (function Error e -> Some e | Ok _ -> None) with
+            match configured target ids, repins |> List.choose (function Error e -> Some e | Ok _ -> None) with
             | Error error, _ -> Error [ error ]
             | Ok _, (_ :: _ as errors) -> Error errors
-            | Ok configText, [] ->
+            | Ok(config, configText), [] ->
                 try
                     let feed = full target FeedDirectory
                     Directory.CreateDirectory feed |> ignore

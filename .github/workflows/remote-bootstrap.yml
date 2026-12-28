@@ -136,12 +136,17 @@ jobs:
           git -C "$target" push --set-upstream origin "$TARGET_BRANCH"
 
       - name: Summary
+        # Values reach the shell as data only.
+        env:
+          TARGET: ${{ github.repository_owner }}/${{ inputs.target_repository }}
+          PRESET: ${{ inputs.preset }}
+          TARGET_BRANCH: ${{ inputs.branch }}
         run: |
           {
             echo "## Conditor remote bootstrap"
             echo
-            echo "- Repository: `${{ github.repository_owner }}/${{ inputs.target_repository }}`"
-            echo "- Preset: `${{ inputs.preset }}`"
-            echo "- Branch: `${{ inputs.branch }}`"
+            printf -- '- Repository: `%s`\n' "$TARGET"
+            printf -- '- Preset: `%s`\n' "$PRESET"
+            printf -- '- Branch: `%s`\n' "$TARGET_BRANCH"
             echo "- Result: initialized, verified, committed, and pushed"
           } >> "$GITHUB_STEP_SUMMARY"

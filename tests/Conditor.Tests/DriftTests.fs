@@ -645,6 +645,55 @@ let private integration check (schema: string -> Result<unit, string list>) =
         "an unknown channel is refused"
         (Drift.loadRegistry runProcess registry.Root "no-such-channel" registry.Platform |> Result.isError)
 
+/// MSBuild pins are read however they are written, each at the line that
+/// holds its version.
+let private msbuildSpellings check =
+    let target = temp "msbuild"
+
+    try
+        write
+            target
+            "src/App.fsproj"
+            """<Project>
+  <ItemGroup>
+    <PackageReference Version="0.1.0" Include="EchelonFoundry.Arca.Core" />
+    <PackageReference Include='EchelonFoundry.Arca.Core' Version='0.2.0' />
+    <PackageReference Include="EchelonFoundry.Arca.Core">
+      <Version>0.3.0</Version>
+    </PackageReference>
+    <!-- <PackageReference Include="EchelonFoundry.Arca.Core" Version="0.4.0" /> -->
+  </ItemGroup>
+</Project>
+"""
+        |> ignore
+
+        let release: RegisteredRelease =
+            { SystemId = "arca"
+              Version = SemanticVersion.tryParse "0.2.0" |> Option.get
+              Repository = "kemiller2002/arca"
+              Tag = "v0.2.0"
+              ReleaseStage = "stable"
+              LifecycleState = "active"
+              DistributionClass = "nuget-library"
+              NpmPackages = []
+              NugetPackages = [ "EchelonFoundry.Arca.Core" ]
+              TarballUrls = []
+              MigrationNotes = ""
+              ManifestPath = "" }
+
+        let releases = Map [ "arca", [ release ] ]
+
+        check
+            "drift reads every spelling of an MSBuild pin, with the line of its version"
+            (Drift.discoverWith releases target |> List.map (fun pin -> pin.Line, pin.Version) = [ Some 3, Some "0.1.0"; Some 4, Some "0.2.0"; Some 6, Some "0.3.0" ])
+
+        check
+            "every spelling of a pin at another version is a disagreement"
+            (Drift.pinDisagreements releases target (Map [ "arca", "0.2.0" ]) |> List.map _.Line = [ Some 3; Some 6 ])
+    finally
+        Directory.Delete(target, true)
+
 let run (check: string -> bool -> unit) (schema: string -> Result<unit, string list>) =
     units check
+    msbuildSpellings check
     integration check schema

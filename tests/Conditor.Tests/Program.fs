@@ -1279,6 +1279,7 @@ AcceptancePreflightTests.run check
 BranchProtectionTests.run check
 UnattendedReadinessTests.run check
 CiPolicyTests.run check
+ShellStepTests.run check
 RepositoryCreationTests.run check
 SupervisorTests.run check
 RequirementsImportTests.run check

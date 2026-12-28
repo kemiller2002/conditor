@@ -12,6 +12,8 @@ curl -fsSL https://raw.githubusercontent.com/kemiller2002/conditor/main/scripts/
 
 Override the release or install location with `CONDITOR_VERSION` and `CONDITOR_INSTALL_DIR`.
 
+The installer adds its directory to `PATH` in a marked block of your shell profile. If that block has its `# >>> conditor:path >>>` line but no `# <<< conditor:path <<<` line, the installer leaves the profile unchanged and exits with an error after installing the executable. Delete the first line and the PATH line below it, or add the closing line after them, and run the installer again. `CONDITOR_NO_PATH_UPDATE=1` skips the profile.
+
 ## Windows PowerShell
 
 ```powershell

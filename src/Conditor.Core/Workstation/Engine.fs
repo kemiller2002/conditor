@@ -622,29 +622,43 @@ module Engine =
         if not (OperatingSystem.IsWindows()) then
             File.SetUnixFileMode(shim, UnixFileMode.UserRead ||| UnixFileMode.UserWrite ||| UnixFileMode.UserExecute ||| UnixFileMode.GroupRead ||| UnixFileMode.GroupExecute ||| UnixFileMode.OtherRead ||| UnixFileMode.OtherExecute)
 
+    /// The text before and after the managed block, or None without one. A
+    /// block that does not end before the next one starts is refused: nothing
+    /// says where Conditor's lines stop and the user's begin.
+    let private aroundBlock (ctx: WorkstationContext) (file: string) (text: string) : Result<(string * string) option, string> =
+        let opening, closing = blockBegin pathBlockId, blockEnd pathBlockId
+
+        match text.IndexOf(opening, StringComparison.Ordinal) with
+        | -1 -> Ok None
+        | start ->
+            let body = start + opening.Length
+            let finish = text.IndexOf(closing, body, StringComparison.Ordinal)
+            let next = text.IndexOf(opening, body, StringComparison.Ordinal)
+
+            if finish < 0 || (next >= 0 && next < finish) then
+                Error
+                    $"{WorkstationPaths.display ctx file} has a line '{opening}' without its closing line '{closing}', so it was not changed; delete that line and Conditor's PATH lines below it, or add the closing line after them, then plan again"
+            else
+                Ok(Some(text.Substring(0, start), text.Substring(finish + closing.Length)))
+
     let private ensureBlock (ctx: WorkstationContext) (file: string) =
         let block = pathBlock ctx
         let existing = if File.Exists file then File.ReadAllText file else ""
 
-        if existing.Contains(blockBegin pathBlockId) then
-            // Replace the existing managed block; never append a duplicate.
-            let start = existing.IndexOf(blockBegin pathBlockId)
-            let finish = existing.IndexOf(blockEnd pathBlockId, start)
-            let tail = if finish < 0 then "" else existing.Substring(finish + (blockEnd pathBlockId).Length)
-            File.WriteAllText(file, existing.Substring(0, start) + block + tail)
-        else
+        match aroundBlock ctx file existing with
+        | Error reason -> invalidOp reason
+        // Replace the existing managed block; never append a duplicate.
+        | Ok(Some(head, tail)) -> File.WriteAllText(file, head + block + tail)
+        | Ok None ->
             let separator = if existing = "" || existing.EndsWith "\n" then "" else "\n"
             File.WriteAllText(file, existing + separator + block + "\n")
 
-    let private removeBlock (file: string) =
+    let private removeBlock (ctx: WorkstationContext) (file: string) =
         if File.Exists file then
-            let existing = File.ReadAllText file
-            let start = existing.IndexOf(blockBegin pathBlockId)
-
-            if start >= 0 then
-                let finish = existing.IndexOf(blockEnd pathBlockId, start)
-                let tail = if finish < 0 then "" else existing.Substring(finish + (blockEnd pathBlockId).Length).TrimStart('\n')
-                File.WriteAllText(file, existing.Substring(0, start) + tail)
+            match aroundBlock ctx file (File.ReadAllText file) with
+            | Error reason -> invalidOp reason
+            | Ok(Some(head, tail)) -> File.WriteAllText(file, head + tail.TrimStart('\n'))
+            | Ok None -> ()
 
     /// Perform one step's effect.
     let private perform (ctx: WorkstationContext) (profile: WorkstationProfile) (rid: string) (step: PlanStep) =
@@ -666,7 +680,7 @@ module Engine =
     let undo (ctx: WorkstationContext) (resource: string) =
         let path = WorkstationPaths.resolve ctx resource
 
-        if resource = WorkstationPaths.display ctx (WorkstationPaths.shellProfile ctx) then removeBlock path
+        if resource = WorkstationPaths.display ctx (WorkstationPaths.shellProfile ctx) then removeBlock ctx path
         elif Directory.Exists path then Directory.Delete(path, true)
         elif File.Exists path then File.Delete path
 
@@ -876,6 +890,45 @@ module Engine =
           RolledBack: (string * string) list
           Registrations: (string * Registration) list }
 
+    /// A Conditor-owned file a step is about to replace: what a rollback puts
+    /// back, with the ownership record and step receipt it had.
+    type private Replaced =
+        { Bytes: byte array
+          Mode: UnixFileMode option
+          Ownership: Map<string, string>
+          Receipt: string option }
+
+    /// None for a resource the step creates, and for a download, which is a
+    /// cached copy of a published asset.
+    let private replacedBy (ctx: WorkstationContext) (step: PlanStep) : Replaced option =
+        let path = WorkstationPaths.resolve ctx step.Resource
+        let entries = Ledger.read ctx
+
+        Ledger.ownership entries
+        |> List.tryFind (fun (resource, _) -> resource = step.Resource && step.Operation <> StepOperation.Download && File.Exists path)
+        |> Option.map (fun (_, record) ->
+            { Bytes = File.ReadAllBytes path
+              Mode = if OperatingSystem.IsWindows() then None else Some(File.GetUnixFileMode path)
+              Ownership = record
+              Receipt = Ledger.stepStatus entries step.Id })
+
+    /// Puts a replaced file back and records that it is owned, and proven, as
+    /// it was before the run. True when the file holds its earlier bytes.
+    let private putBack (ctx: WorkstationContext) (step: PlanStep) (earlier: Replaced) =
+        let path = WorkstationPaths.resolve ctx step.Resource
+        File.WriteAllBytes(path, earlier.Bytes)
+        earlier.Mode |> Option.iter (fun mode -> File.SetUnixFileMode(path, mode))
+        let restored = File.ReadAllBytes path = earlier.Bytes
+        Ledger.append ctx [ "entry", "rolled-back"; "step", step.Id; "resource", step.Resource; "outcome", (if restored then "match" else "mismatch"); "restored", "true" ]
+
+        if restored then
+            Ledger.append ctx (earlier.Ownership |> Map.remove "at" |> Map.toList)
+
+            if earlier.Receipt = Some "match" then
+                Ledger.append ctx [ "entry", "observed"; "step", step.Id; "outcome", "match"; "observed", "the file its earlier receipt matched was put back" ]
+
+        restored
+
     let private retrySafe (step: PlanStep) =
         match step.Operation with
         | StepOperation.Download -> true // verified by digest after the fact
@@ -908,7 +961,7 @@ module Engine =
                       "rid", plan.RuntimeIdentifier ]
                     @ (plan.Profile.SourceIdentity |> Option.map (fun source -> [ "sourceIdentity", source ]) |> Option.defaultValue []))
 
-                let stop (acc: ApplyResult) (step: PlanStep) (outcome: Outcome) (observed: string) =
+                let stop (acc: ApplyResult) (replaced: Map<string, Replaced>) (step: PlanStep) (outcome: Outcome) (observed: string) =
                     let failed = { acc with Failed = Some(step.Id, observed) }
 
                     if not rollbackOnFailure then
@@ -923,25 +976,29 @@ module Engine =
                             reversible
                             |> List.map (fun s ->
                                 // Only effects this run created are reversed; a failed step whose
-                                // effect is indeterminate is left for reconciliation.
+                                // effect is indeterminate is left for reconciliation. A file this
+                                // run replaced is put back rather than removed.
                                 if s.Id = step.Id && outcome = Outcome.Indeterminate then
                                     s.Id, "retained-indeterminate"
                                 else
                                     try
-                                        undo ctx s.Resource
-                                        let path = WorkstationPaths.resolve ctx s.Resource
-                                        let gone = s.Operation = StepOperation.Modify || not (File.Exists path || Directory.Exists path)
-                                        let result = if gone then "match" else "mismatch"
-                                        Ledger.append ctx [ "entry", "rolled-back"; "step", s.Id; "resource", s.Resource; "outcome", result ]
-                                        if gone then Ledger.append ctx [ "entry", "ownership"; "resource", s.Resource; "class", "conditor-created"; "state", "released" ]
-                                        s.Id, result
+                                        match replaced |> Map.tryFind s.Id with
+                                        | Some earlier -> s.Id, (if putBack ctx s earlier then "match" else "mismatch")
+                                        | None ->
+                                            undo ctx s.Resource
+                                            let path = WorkstationPaths.resolve ctx s.Resource
+                                            let gone = s.Operation = StepOperation.Modify || not (File.Exists path || Directory.Exists path)
+                                            let result = if gone then "match" else "mismatch"
+                                            Ledger.append ctx [ "entry", "rolled-back"; "step", s.Id; "resource", s.Resource; "outcome", result ]
+                                            if gone then Ledger.append ctx [ "entry", "ownership"; "resource", s.Resource; "class", "conditor-created"; "state", "released" ]
+                                            s.Id, result
                                     with ex ->
                                         Ledger.append ctx [ "entry", "rolled-back"; "step", s.Id; "resource", s.Resource; "outcome", "indeterminate"; "detail", ex.Message ]
                                         s.Id, "indeterminate")
 
                         { failed with RolledBack = rolled }
 
-                let rec loop (remaining: PlanStep list) (acc: ApplyResult) =
+                let rec loop (remaining: PlanStep list) (acc: ApplyResult) (replaced: Map<string, Replaced>) =
                     match remaining with
                     | [] -> acc
                     | step :: rest ->
@@ -956,12 +1013,13 @@ module Engine =
                             if not owned && step.Ownership <> Ownership.Shared then
                                 Ledger.append ctx [ "entry", "ownership"; "resource", step.Resource; "class", Ownership.toWire Ownership.Adopted; "component", defaultArg step.Component "" ]
 
-                            loop rest { acc with Reused = acc.Reused @ [ step.Id ] }
+                            loop rest { acc with Reused = acc.Reused @ [ step.Id ] } replaced
                         elif step.Ownership = Ownership.UserOwned then
                             // Never overwrite something Conditor did not create (CON-011, CON-202).
                             Ledger.append ctx [ "entry", "observed"; "step", step.Id; "outcome", "mismatch"; "observed", "refused: resource exists and is user-owned" ]
-                            stop acc step Outcome.Mismatch $"{step.Resource} exists and is not Conditor-owned; move it aside or remove it, then plan again"
+                            stop acc replaced step Outcome.Mismatch $"{step.Resource} exists and is not Conditor-owned; move it aside or remove it, then plan again"
                         else
+                            let replaced = replacedBy ctx step |> Option.map (fun earlier -> Map.add step.Id earlier replaced) |> Option.defaultValue replaced
                             let priorExisted = File.Exists(WorkstationPaths.resolve ctx step.Resource) || Directory.Exists(WorkstationPaths.resolve ctx step.Resource)
                             Ledger.append ctx [ "entry", "started"; "step", step.Id; "operation", StepOperation.toWire step.Operation; "resource", step.Resource ]
 
@@ -1000,10 +1058,10 @@ module Engine =
                                         [ id, registration ]
                                     | _ -> []
 
-                                loop rest { acc with Completed = acc.Completed @ [ step.Id ]; Registrations = acc.Registrations @ registrations }
-                            | _ -> stop acc step outcome observed
+                                loop rest { acc with Completed = acc.Completed @ [ step.Id ]; Registrations = acc.Registrations @ registrations } replaced
+                            | _ -> stop acc replaced step outcome observed
 
-                Ok(loop plan.Steps { Completed = []; Reused = []; Failed = None; RolledBack = []; Registrations = [] })
+                Ok(loop plan.Steps { Completed = []; Reused = []; Failed = None; RolledBack = []; Registrations = [] } Map.empty)
 
     /// Reconcile an unknown effect by observation, never by assumption
     /// (CON-194; ORD-EXEC-113).
@@ -1072,7 +1130,10 @@ module Engine =
                     | Ownership.ConditorCreated when resource.EndsWith("/bin/" + Path.GetFileName path) && File.Exists path && not ((File.ReadAllText path).Contains "Managed by Conditor") ->
                         UninstallAction.Unresolved "the shim was replaced by something Conditor did not write"
                     | Ownership.ConditorCreated -> UninstallAction.Remove
-                    | Ownership.Shared -> UninstallAction.Restore
+                    | Ownership.Shared ->
+                        match (if File.Exists path then aroundBlock ctx path (File.ReadAllText path) else Ok None) with
+                        | Error reason -> UninstallAction.Unresolved reason
+                        | Ok _ -> UninstallAction.Restore
                     | Ownership.Adopted
                     | Ownership.External -> UninstallAction.RetainAdopted
                     | Ownership.OtherEchelon -> UninstallAction.RetainShared

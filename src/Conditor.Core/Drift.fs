@@ -659,12 +659,6 @@ module Drift =
                     None)
             |> Seq.toList
 
-    let private msbuildPin =
-        Regex(
-            """<(?:PackageVersion|PackageReference)\b[^>]*?\bInclude\s*=\s*"(?<id>[^"]+)"[^>]*?\bVersion\s*=\s*"(?<version>[^"]*)""",
-            RegexOptions.CultureInvariant ||| RegexOptions.IgnoreCase
-        )
-
     let private msbuildPins (root: string) (nugetIds: Map<string, string>) =
         walk root (fun name ->
             name = "Directory.Packages.props"
@@ -672,27 +666,20 @@ module Drift =
             || name.EndsWith(".fsproj", StringComparison.Ordinal)
             || name.EndsWith(".csproj", StringComparison.Ordinal))
         |> List.collect (fun path ->
-            File.ReadAllLines path
-            |> Array.toList
-            |> List.indexed
-            |> List.collect (fun (index, line) ->
-                msbuildPin.Matches line
-                |> Seq.choose (fun matched ->
-                    let id = matched.Groups["id"].Value
+            let text = File.ReadAllText path
 
-                    nugetIds
-                    |> Map.tryFind (id.ToLowerInvariant())
-                    |> Option.map (fun system ->
-                        let version = matched.Groups["version"].Value
-
-                        { SystemId = system
-                          Source = "msbuild"
-                          Path = relative root path
-                          Line = Some(index + 1)
-                          Specifier = $"{id} {version}"
-                          Version = if exactVersion.IsMatch version then Some version else None
-                          PinnedSince = None }))
-                |> Seq.toList))
+            NugetFeed.locatePins text
+            |> List.choose (fun pin ->
+                nugetIds
+                |> Map.tryFind (pin.PackageId.ToLowerInvariant())
+                |> Option.map (fun system ->
+                    { SystemId = system
+                      Source = "msbuild"
+                      Path = relative root path
+                      Line = Some(text.AsSpan(0, pin.Index).Count '\n' + 1)
+                      Specifier = $"{pin.PackageId} {pin.Version}"
+                      Version = if exactVersion.IsMatch pin.Version then Some pin.Version else None
+                      PinnedSince = None })))
 
     /// The committer time of the commit that last changed a pin's line; None
     /// when Git history is unavailable or the line is uncommitted.

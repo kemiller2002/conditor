@@ -96,3 +96,4 @@ Provider process success is not project completion. The workflow records and pus
 - The GitHub App token is process-scoped and never written into Conditor lock state.
 - The OpenAI federation rule ID and WIF audience are identifiers, not bearer credentials.
 - Repository writes use the GitHub App bot identity.
+- The run summary shows the mission state from the target repository as text; it is never run.
