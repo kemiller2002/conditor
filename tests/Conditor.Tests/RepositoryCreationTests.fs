@@ -9,14 +9,24 @@ let private request =
     { Owner = "kemiller2002"
       Name = "indy-app"
       Visibility = PrivateRepository
-      Deploy = NoDeployment }
+      Deploy = NoDeployment
+      IncludeOtherFiles = false }
 
 let private freshInit =
     { IsRepository = true
       HasCommits = false
       Branch = Some "main"
       HasChanges = true
-      Origin = None }
+      Origin = None
+      FirstCommit =
+        Ok
+            { HasRecord = true
+              Files =
+                [ { Path = "conditor.json"
+                    Origin = WrittenByConditor
+                    Staged = false
+                    NestedRepository = false } ] }
+      UncheckedCommit = None }
 
 let private protection = Some Scaffolding.webBranchProtection
 
@@ -39,13 +49,21 @@ let private refusedWith (needle: string) result =
     | Error errors -> errors |> List.exists (fun (error: string) -> error.Contains(needle, StringComparison.Ordinal))
     | Ok _ -> false
 
-/// Records every call; `respond` decides each result.
-let private recordingRunner (respond: string -> string list -> ProcessResult) =
+/// Records every call that changes something; `respond` decides each result.
+/// Questions about the first commit are answered as if it were right.
+let private recordingRunner (gitDirectory: string) (respond: string -> string list -> ProcessResult) =
     let calls = ResizeArray<string * string list>()
+    let answer text = { ok 0 with StandardOutput = text }
 
-    let run executable arguments =
-        calls.Add((executable, arguments))
-        respond executable arguments
+    let run executable (arguments: string list) =
+        match arguments with
+        | "rev-parse" :: "--absolute-git-dir" :: _ -> answer gitDirectory
+        | "ls-files" :: _ -> answer "100644 1f 0\tconditor.json\000"
+        | "ls-tree" :: _ -> answer "100644 blob 1f\tconditor.json\000"
+        | "rev-list" :: _ -> answer "c1\n"
+        | _ ->
+            calls.Add((executable, arguments))
+            respond executable arguments
 
     calls, run
 
@@ -64,8 +82,8 @@ let run (check: string -> bool -> unit) =
     | Error errors -> check $"a fresh target plans: {joined errors}" false
     | Ok steps ->
         let expected =
-                [ Git [ "add"; "--all" ]
-                  Git [ "commit"; "--quiet"; "-m"; "Bootstrap indy-app with Conditor" ]
+                [ GitWithPaths([ "add" ], [ "conditor.json" ])
+                  CommitExactly("Bootstrap indy-app with Conditor", [ "conditor.json" ])
                   GitHub [ "repo"; "create"; "kemiller2002/indy-app"; "--private"; "--disable-wiki" ]
                   Git [ "remote"; "add"; "origin"; "https://github.com/kemiller2002/indy-app.git" ]
                   Git [ "push"; "--set-upstream"; "origin"; "main" ]
@@ -97,7 +115,7 @@ let run (check: string -> bool -> unit) =
     match RepositoryCreation.plan request { freshInit with HasCommits = true; HasChanges = false } RemoteAbsent None with
     | Error errors -> check $"a committed target plans: {joined errors}" false
     | Ok steps ->
-        check "a committed target is not committed again" (steps |> List.forall (fun step -> step.Command <> Git [ "add"; "--all" ]))
+        check "a committed target is not committed again" (steps |> List.forall (fun step -> match step.Command with GitWithPaths _ | CommitExactly _ -> false | _ -> true))
         check "without a declaration no branch protection is applied"
             (steps |> List.forall (fun step -> match step.Command with GitHubWithBody _ -> false | _ -> true))
 
@@ -141,7 +159,8 @@ let run (check: string -> bool -> unit) =
     | Error _ -> check "execution fixture plans" false
     | Ok steps ->
         let bodies = ResizeArray<string>()
-        let calls, run = recordingRunner (fun _ _ -> ok 0)
+        let gitDirectory = Path.Combine(Path.GetTempPath(), $"conditor-git-{Guid.NewGuid():N}")
+        let calls, run = recordingRunner gitDirectory (fun _ _ -> ok 0)
 
         let withBody (body: string) (action: string -> ProcessResult) =
             bodies.Add body
@@ -152,12 +171,16 @@ let run (check: string -> bool -> unit) =
         check "every step runs once, in order, when each succeeds"
             (outcome.Completed = steps && outcome.Failed.IsNone && outcome.Remaining.IsEmpty && calls.Count = steps.Length)
 
+        check "the first commit names exactly the checked files"
+            (List.ofSeq bodies |> List.truncate 2 = [ ":(top,literal)conditor.json\000"; ":(top,literal)conditor.json\000" ]
+             && snd calls[0] = [ "add"; "--pathspec-from-file=/tmp/body.json"; "--pathspec-file-nul" ])
+
         check "the protection body is sent through --input"
-            (bodies |> List.ofSeq = [ BranchProtection.toGitHubRequest Scaffolding.webBranchProtection ]
+            (List.ofSeq bodies |> List.rev |> List.truncate 1 = [ BranchProtection.toGitHubRequest Scaffolding.webBranchProtection ]
              && snd calls[calls.Count - 1] |> List.rev |> List.take 2 = [ "/tmp/body.json"; "--input" ])
 
         let calls, run =
-            recordingRunner (fun executable arguments ->
+            recordingRunner gitDirectory (fun executable arguments ->
                 if executable = "git" && arguments |> List.contains "push" then failed "rejected" else ok 0)
 
         let outcome = RepositoryCreation.execute run (fun _ action -> action "/tmp/body.json") steps
@@ -168,26 +191,32 @@ let run (check: string -> bool -> unit) =
              && outcome.Remaining = List.skip 5 steps
              && calls.Count = 5)
 
+        Directory.Delete(gitDirectory, true)
+
     // Observation.
     let localRunner (responses: Map<string list, ProcessResult>) _ arguments =
         responses |> Map.tryFind arguments |> Option.defaultValue (failed "unexpected")
 
     let observed =
-        RepositoryCreation.observeLocal (
-            localRunner (
+        RepositoryCreation.observeLocal
+            (localRunner (
                 Map.ofList
                     [ [ "rev-parse"; "--is-inside-work-tree" ], ok 0
                       [ "rev-parse"; "--verify"; "--quiet"; "HEAD" ], ok 1
                       [ "symbolic-ref"; "--short"; "HEAD" ], { ok 0 with StandardOutput = "main\n" }
                       [ "status"; "--porcelain" ], { ok 0 with StandardOutput = "?? conditor.json\n" }
                       [ "remote"; "get-url"; "origin" ], failed "error: No such remote 'origin'" ]
-            )
-        )
+            ))
+            "/tmp"
 
-    check "a freshly initialized target is observed as uncommitted main without origin" (observed = freshInit)
+    check "a freshly initialized target is observed as uncommitted main without origin"
+        ({ observed with FirstCommit = freshInit.FirstCommit } = freshInit)
+
+    check "files that cannot be listed stop publication"
+        (RepositoryCreation.plan request observed RemoteAbsent protection |> refusedWith "Cannot list the files")
 
     check "outside a work tree nothing else is asked"
-        (not (RepositoryCreation.observeLocal (fun _ _ -> failed "fatal: not a git repository")).IsRepository)
+        (not (RepositoryCreation.observeLocal (fun _ _ -> failed "fatal: not a git repository") "/tmp").IsRepository)
 
     let remoteFor result = RepositoryCreation.observeRemote (fun _ _ -> result) request
     check "a found repository is present" (remoteFor (ok 0) = RemotePresent)
@@ -224,9 +253,15 @@ let run (check: string -> bool -> unit) =
         git [ "init"; "--quiet"; "-b"; "main" ] |> ignore
         git [ "config"; "user.email"; "conditor-test@example.invalid" ] |> ignore
         git [ "config"; "user.name"; "Conditor Test" ] |> ignore
-        File.WriteAllText(Path.Combine(target, "conditor.json"), "{}\n")
+        WrittenFiles.recording ProcessRunner.runProcess target (fun () ->
+            File.WriteAllText(Path.Combine(target, "conditor.json"), "{}\n"))
 
         let ghCalls = ResizeArray<string list>()
+
+        let withBody (body: string) (action: string -> ProcessResult) =
+            let path = Path.Combine(target, ".git", "conditor-test-body")
+            File.WriteAllText(path, body)
+            action path
 
         let run executable (arguments: string list) =
             match executable, arguments with
@@ -237,13 +272,13 @@ let run (check: string -> bool -> unit) =
             | "git", "push" :: _ -> ok 0
             | _ -> ProcessRunner.runProcess target executable arguments
 
-        let local = RepositoryCreation.observeLocal run
+        let local = RepositoryCreation.observeLocal run target
         let remote = RepositoryCreation.observeRemote run request
 
         match RepositoryCreation.plan request local remote protection with
         | Error errors -> check $"a real fresh repository plans: {joined errors}" false
         | Ok steps ->
-            let outcome = RepositoryCreation.execute run (fun _ action -> action "/tmp/body.json") steps
+            let outcome = RepositoryCreation.execute run withBody steps
             let log = git [ "log"; "--format=%s" ]
             let origin = git [ "remote"; "get-url"; "origin" ]
 
@@ -253,7 +288,7 @@ let run (check: string -> bool -> unit) =
                  && origin.StandardOutput.Trim() = "https://github.com/kemiller2002/indy-app.git")
 
             check "after publishing, the same target is refused (origin exists)"
-                (RepositoryCreation.plan request (RepositoryCreation.observeLocal run) RemoteAbsent protection
+                (RepositoryCreation.plan request (RepositoryCreation.observeLocal run target) RemoteAbsent protection
                  |> refusedWith "already has an 'origin'")
 
             check "GitHub received the create, two settings and the protection calls" (ghCalls.Count = 4)

@@ -16,7 +16,10 @@ type RepositoryRequest =
     { Owner: string
       Name: string
       Visibility: RepositoryVisibility
-      Deploy: DeployTarget }
+      Deploy: DeployTarget
+      /// The person typed `--include-other-files`: the first commit may hold
+      /// files that neither Conditor nor its components wrote.
+      IncludeOtherFiles: bool }
 
 /// What the local repository looks like before anything is published.
 type LocalRepositoryState =
@@ -24,7 +27,13 @@ type LocalRepositoryState =
       HasCommits: bool
       Branch: string option
       HasChanges: bool
-      Origin: string option }
+      Origin: string option
+      /// What the first commit would hold, or why that is not known. Empty
+      /// when the repository has commits: Conditor commits nothing then.
+      FirstCommit: Result<FirstCommitFiles, string>
+      /// Why the commits that are there must not be published: an earlier run
+      /// left a first commit that is not what it checked.
+      UncheckedCommit: string option }
 
 /// Whether the GitHub repository already exists. `RemoteUnknown` is any
 /// answer other than "found" or "not found" (no auth, no network).
@@ -35,6 +44,12 @@ type RemoteRepositoryState =
 
 type RepositoryCommand =
     | Git of arguments: string list
+    /// A Git call limited to exactly these repository paths, sent NUL-separated
+    /// with `--pathspec-from-file <file>`.
+    | GitWithPaths of arguments: string list * paths: string list
+    /// Commits exactly these staged paths, then checks the commit and undoes it
+    /// when a hook made it something else.
+    | CommitExactly of message: string * paths: string list
     | GitHub of arguments: string list
     /// A `gh api` call whose JSON body is sent with `--input <file>`.
     | GitHubWithBody of arguments: string list * body: string
@@ -81,6 +96,14 @@ module RepositoryCreation =
               yield "The target has uncommitted changes. Commit or discard them before publishing; Conditor never publishes a half-recorded state."
           elif not local.HasCommits && not local.HasChanges then
               yield "The target has nothing to publish. Run 'conditor init' first."
+          elif not local.HasCommits then
+              match local.FirstCommit with
+              | Error reason -> yield reason
+              | Ok commit when commit.Files.IsEmpty -> yield "The target has nothing to publish. Run 'conditor init' first."
+              | Ok _ when request.IncludeOtherFiles -> ()
+              | Ok commit -> yield! FirstCommit.refusal commit
+
+          yield! Option.toList local.UncheckedCommit
 
           match local.Origin with
           | Some origin -> yield $"The target already has an 'origin' remote ({origin}); Conditor creates repositories only for unpublished targets."
@@ -92,13 +115,17 @@ module RepositoryCreation =
           | RemoteUnknown reason -> yield $"Cannot tell whether {fullName request} exists, so nothing was created: {reason}" ]
 
     let private commitSteps (request: RepositoryRequest) (local: LocalRepositoryState) =
-        if local.HasCommits then
-            []
-        else
-            [ { Description = "Stage the Conditor bootstrap"
-                Command = Git [ "add"; "--all" ] }
-              { Description = "Record the first commit"
-                Command = Git [ "commit"; "--quiet"; "-m"; $"Bootstrap {request.Name} with Conditor" ] } ]
+        match local.FirstCommit with
+        | Ok commit when not local.HasCommits ->
+            // Both steps name the checked files, so a file that appears after
+            // the check, or that something else stages, is not committed.
+            let paths = commit.Files |> List.map _.Path
+
+            [ { Description = $"Stage the {paths.Length} files of the bootstrap"
+                Command = GitWithPaths([ "add" ], paths) }
+              { Description = "Record the first commit and check that it holds exactly those files"
+                Command = CommitExactly($"Bootstrap {request.Name} with Conditor", paths) } ]
+        | _ -> []
 
     let private publishSteps (request: RepositoryRequest) =
         let visibility =
@@ -180,6 +207,15 @@ module RepositoryCreation =
             )
         | errors -> Error errors
 
+    let private pathspecFrom (file: string) = [ $"--pathspec-from-file={file}"; "--pathspec-file-nul" ]
+
+    /// Paths from the top of the repository, each taken as written: a name such
+    /// as `*.txt` matches only itself.
+    let private pathspecs (paths: string list) =
+        paths |> List.map (fun path -> $":(top,literal){path}\000") |> String.concat ""
+
+    let private commitArguments (message: string) = [ "commit"; "--quiet"; "--only"; "-m"; message ]
+
     let private quote (argument: string) =
         if argument |> Seq.exists (fun character -> Char.IsWhiteSpace character || character = '"' || character = ',') then
             "\"" + argument.Replace("\"", "\\\"") + "\""
@@ -192,6 +228,8 @@ module RepositoryCreation =
 
         match step.Command with
         | Git arguments -> join "git" arguments
+        | GitWithPaths(arguments, _) -> join "git" (arguments @ pathspecFrom "<files>")
+        | CommitExactly(message, _) -> join "git" (commitArguments message @ pathspecFrom "<files>")
         | GitHub arguments -> join "gh" arguments
         | GitHubWithBody(arguments, _) -> join "gh" (arguments @ [ "--input"; "<body>" ])
 
@@ -199,15 +237,21 @@ module RepositoryCreation =
     /// rolled back: a created GitHub repository is never deleted
     /// automatically, and the outcome names what remains to be done.
     /// `run executable arguments` runs one process; `withBody body action`
-    /// writes the body to a file, calls `action` with its path and removes it.
+    /// (for a request body or a list of files) writes the body to a file, calls `action` with its path and removes it.
     let execute
         (run: string -> string list -> ProcessResult)
         (withBody: string -> (string -> ProcessResult) -> ProcessResult)
         (steps: RepositoryStep list)
         =
+        let withPaths arguments paths =
+            withBody (pathspecs paths) (fun file -> run "git" (arguments @ pathspecFrom file))
+
         let runStep step =
             match step.Command with
             | Git arguments -> run "git" arguments
+            | GitWithPaths(arguments, paths) -> withPaths arguments paths
+            | CommitExactly(message, paths) ->
+                FirstCommit.commitExactly run paths (fun () -> withPaths (commitArguments message) paths)
             | GitHub arguments -> run "gh" arguments
             | GitHubWithBody(arguments, body) -> withBody body (fun path -> run "gh" (arguments @ [ "--input"; path ]))
 
@@ -229,8 +273,20 @@ module RepositoryCreation =
 
         loop [] steps
 
+    /// Whether GitHub was asked for anything, even without success: until then
+    /// the same command can simply run again.
+    let reachedGitHub (outcome: RepositoryCreationOutcome) =
+        outcome.Completed @ (outcome.Failed |> Option.map fst |> Option.toList)
+        |> List.exists (fun step ->
+            match step.Command with
+            | GitHub _
+            | GitHubWithBody _ -> true
+            | Git _
+            | GitWithPaths _
+            | CommitExactly _ -> false)
+
     /// Reads the local repository state with read-only Git commands.
-    let observeLocal (run: string -> string list -> ProcessResult) =
+    let observeLocal (run: string -> string list -> ProcessResult) (target: string) =
         let succeeded arguments = (run "git" arguments).ExitCode = 0
         let output arguments =
             let result = run "git" arguments
@@ -241,13 +297,19 @@ module RepositoryCreation =
               HasCommits = false
               Branch = None
               HasChanges = false
-              Origin = None }
+              Origin = None
+              FirstCommit = Ok FirstCommit.empty
+              UncheckedCommit = None }
         else
+            let hasCommits = succeeded [ "rev-parse"; "--verify"; "--quiet"; "HEAD" ]
+
             { IsRepository = true
-              HasCommits = succeeded [ "rev-parse"; "--verify"; "--quiet"; "HEAD" ]
+              HasCommits = hasCommits
               Branch = output [ "symbolic-ref"; "--short"; "HEAD" ] |> Option.filter (String.IsNullOrWhiteSpace >> not)
               HasChanges = output [ "status"; "--porcelain" ] |> Option.exists (String.IsNullOrWhiteSpace >> not)
-              Origin = output [ "remote"; "get-url"; "origin" ] |> Option.filter (String.IsNullOrWhiteSpace >> not) }
+              Origin = output [ "remote"; "get-url"; "origin" ] |> Option.filter (String.IsNullOrWhiteSpace >> not)
+              FirstCommit = if hasCommits then Ok FirstCommit.empty else FirstCommit.observe run target
+              UncheckedCommit = if hasCommits then FirstCommit.uncheckedCommit run else None }
 
     /// Asks GitHub whether the repository exists with a read-only GET.
     let observeRemote (run: string -> string list -> ProcessResult) (request: RepositoryRequest) =

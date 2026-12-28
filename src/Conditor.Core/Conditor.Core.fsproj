@@ -30,6 +30,8 @@
     <Compile Include="ProcessRunner.fs" />
     <Compile Include="Mission.fs" />
     <Compile Include="LockFile.fs" />
+    <Compile Include="SecretNames.fs" />
+    <Compile Include="WrittenFiles.fs" />
     <Compile Include="Adoption.fs" />
     <Compile Include="Installer.fs" />
     <Compile Include="Readiness.fs" />
@@ -40,6 +42,7 @@
     <Compile Include="Doctor.fs" />
     <Compile Include="Repair.fs" />
     <Compile Include="Upgrade.fs" />
+    <Compile Include="FirstCommit.fs" />
     <Compile Include="RepositoryCreation.fs" />
     <Compile Include="RequirementsImport.fs" />
     <Compile Include="RequirementsImportRun.fs" />

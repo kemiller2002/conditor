@@ -143,6 +143,10 @@ conditor requirements import --target . --authorize sha256:5d65d10e494465dbc038f
 conditor supervise --target . --until 2026-11-07T16:40:00-05:00
 ```
 
+Step 1 publishes only what Conditor and its components wrote. If you add or edit
+a file before `conditor repo create`, the command stops and names it. Move it
+away, ignore it, or add `--include-other-files`.
+
 The import digest is fixed by the pinned inputs: Indy-init `2eee2d5` (which
 adds the deep-linking requirements R9.6-R9.10, P34.15-P34.20 and OQ-048) and
 the `requirementsImport` section of the preset. If the plan differs, step 2
