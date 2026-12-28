@@ -109,4 +109,4 @@
 | WI-0101 | echelon-registry-139-qualification: Actions evaluated the per-ref group literal inside the run script, so the CIP-001 grep could not match on GitHub | complete |  | medium |
 | WI-0102 | Qualify the echelon-current 1.46.0 kickoff set (Fides 0.4.0); Conditor 0.10.36 | active |  | medium |
 | WI-0103 | Pin workflow actions to commits, in scaffolded repositories too | complete |  | medium |
-| WI-0104 | Fix workstation rollback, package feed, scaffold and version upgrade defects | ready |  | medium |
+| WI-0104 | Fix workstation rollback, package feed, scaffold and version upgrade defects | complete |  | medium |
