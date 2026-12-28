@@ -421,6 +421,11 @@ module Planner =
                         match operation with
                         | Init
                         | Upgrade ->
+                            // Two releases can meet the same problem in one file.
+                            NugetFeed.planProblems target release
+                            |> List.filter (errors.Contains >> not)
+                            |> List.iter errors.Add
+
                             feedAction NugetFeedInstall (EnsureNugetFeed(release, None))
                             feedAction NugetFeedVerify (VerifyNugetFeed release)
                         | Verify

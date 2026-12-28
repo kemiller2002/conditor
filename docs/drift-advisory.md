@@ -55,7 +55,7 @@ whose `releaseStage` is one of the profile's `allowedReleaseStages`. The
 | `**/package.json` (`package.json`) | `dependencies`, `devDependencies`, `optionalDependencies`, `peerDependencies` | a registered release's `distribution.package` |
 | `.echelon/foundations.json` (`foundations`) | `capabilities.<id>.version` | the capability key (only when it is a registered system) |
 | `vendor/nuget/*.lock` (`nuget-feed-lock`) | `system` / `version` lines (`conditor.nuget-feed-lock/v1`) | the `system` line |
-| `Directory.Packages.props`, `Directory.Build.props`, `**/*.{fs,cs}proj` (`msbuild`, specifier `<id> <version>`) | `PackageVersion`/`PackageReference` `Include`+`Version` | a registered release's NuGet `distribution.package` or `.nupkg` artifact id |
+| `Directory.Packages.props`, `Directory.Build.props`, `**/*.{fs,cs}proj` (`msbuild`, specifier `<id> <version>`) | `PackageVersion`/`PackageReference` pins, however written (`docs/nuget-binding-upgrade.md`) | a registered release's NuGet `distribution.package` or `.nupkg` artifact id |
 
 Directory walks skip `node_modules`, `.git`, `bin`, `obj`, `.conditor` and
 symbolic links.

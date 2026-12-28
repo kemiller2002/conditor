@@ -4,6 +4,42 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
+## Unreleased
+
+- **A failed workstation upgrade keeps the version that worked.** Rollback
+  puts back the command the run replaced, with its ownership record and
+  receipt, instead of removing it.
+- **A NuGet feed uses the configuration file .NET reads.** An existing
+  `nuget.config` is edited in place. Two files that differ only in letter case
+  are refused, and `conditor verify` reports them: merge them into
+  `nuget.config`. An added `nuget.org` source goes after any `<clear/>`.
+- **A NuGet feed no longer hides your other package sources.** A configuration
+  that names an active source other than `nuget.org` and has no package source
+  mapping is refused, and nothing is written. The message names the sources and
+  gives the lines to add. A file Conditor already configured is not changed:
+  if it holds a private source that nothing maps, map it yourself.
+- **NuGet configuration problems are found while planning.** `conditor init`,
+  `conditor upgrade` and `conditor upgrade --current --check` report them before
+  any tool is upgraded or file is written.
+- **Entries before a `<clear/>` no longer count** in a NuGet configuration, as
+  in .NET. `conditor verify` now reports a feed that a `<clear/>` drops.
+- **A NuGet version change moves every way of writing a pin**, and drift and
+  `upgrade --current` read them too: `Version` before `Include`, single quotes, `Update`,
+  a `<Version>` element and `VersionOverride`. An upgrade now refuses such a
+  pin when it is at another version or set through a property.
+- **A damaged Conditor block in a shell profile is refused.** The installer,
+  `workstation apply` and `uninstall` no longer drop the lines after a block
+  whose closing line is missing. The message says how to repair the file.
+- **Scaffolded workflows say why they fail.** The test step prints the output
+  of a failing run, and the credential scan passes the documented test
+  deployment. An existing repository keeps its own workflow files: copy the
+  `Test` step of `build-and-test.yml` and `candidate-acceptance.yml` (and of a
+  library's `release.yml`) and the `Scan the site for credentials` step of
+  `deploy-pages.yml` from a new scaffold.
+- **The remote Codex run summary treats the target's mission state as text**
+  and shows the repository, branch and mode again. The remote bootstrap summary
+  shows its repository, preset and branch again.
+
 ## 0.10.36
 
 - **echelon-current 1.46.0 kickoff-set qualification** (echelon-registry#141).

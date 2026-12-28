@@ -947,8 +947,9 @@ let ``scaffold builds and links the library`` () =
         shell: bash
         run: |
           set -uo pipefail
-          output=$(dotnet test @@SOLUTION@@ -c Release --no-build 2>&1)
-          status=$?
+          # GitHub's bash stops at a failing command, so its status is kept here.
+          status=0
+          output=$(dotnet test @@SOLUTION@@ -c Release --no-build 2>&1) || status=$?
           echo "$output"
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           if ! echo "$output" | grep -qE 'Passed:[[:space:]]*[1-9]'; then
@@ -1942,6 +1943,9 @@ jobs:
           pattern='gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}'
           config=dist/deploy-connection.json
           status=0
+          # grep exits 1 when nothing matches. That is an answer, not a failure,
+          # and GitHub's bash would stop here without saying why.
+          matches() { grep "$@" || [ "$?" -eq 1 ]; }
           for f in $(grep -rlaE "$pattern" dist | grep -vxF "$config"); do
             echo "::error file=$f::a GitHub token literal is in the published site"; status=1
           done
@@ -1950,7 +1954,7 @@ jobs:
               echo "::error file=$f::the deploy key is outside $config"; status=1
             done
             if [ -f "$config" ]; then
-              others=$(grep -oaE "$pattern" "$config" | grep -vxF -- "$DATA_ACCESS_KEY_CAUSA" | wc -l)
+              others=$(matches -oaE "$pattern" "$config" | matches -vxF -- "$DATA_ACCESS_KEY_CAUSA" | wc -l)
               if [ "$others" -ne 0 ]; then echo "::error file=$config::a credential other than the deploy key"; status=1; fi
             fi
           elif [ -f "$config" ] && grep -q '"connection"' "$config"; then

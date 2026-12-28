@@ -25,6 +25,10 @@ A version change moves two things together, or neither:
    `*.csproj`, `*.props`, `*.targets`, outside `bin`, `obj`, `.git`,
    `node_modules`, `.conditor` and `vendor`).
 
+A pin is a `Version` or `VersionOverride`, as an attribute (in any order, in
+either quote) or as a child element, on an item that names one package with
+`Include` or `Update`. Comments are ignored. Only the version text changes.
+
 The package family is every package id that shares the descriptor package's
 owner prefix. For `EchelonFoundry.Aegis.Core` that is `EchelonFoundry.Aegis.`,
 so `EchelonFoundry.Aegis.Store.GitHub` and
@@ -40,7 +44,8 @@ and nothing is written, when:
   the target version (`qualifiedVersions` in the descriptor).
 - **A pin doesn't match:** any pin of the family names a version other than
   exactly the declared old version or the target version, such as a range, an
-  older pin or a hand edit.
+  older pin, a hand edit or a property like `$(AegisVersion)`. Write the
+  declared version in the pin, then run the upgrade again.
 - **A file changed after planning:** a file changed between plan and apply.
   Every file is re-proven before any is written.
 

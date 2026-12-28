@@ -468,6 +468,15 @@ module CurrentUpgrade =
                 errors.Add
                     $"'{request.Id}' ({asked}) was added to conditor.json, but --current can only opt in to a native repository-lifecycle component or a NuGet release-asset library at exactly the version the target set selects, or a web package at the version its pins name; the target set {selected}."
 
+        // Every declared feed, moving or not, must be able to use the NuGet
+        // configuration. Found later, a tool would already be upgraded.
+        for request in manifest.Components do
+            feeds
+            |> Map.tryFind request.Id
+            |> Option.map (NugetFeed.planProblems target)
+            |> Option.defaultValue []
+            |> List.iter errors.Add
+
         let transitionList : CurrentUpgradeTransition list =
             transitions
             |> Seq.toList

@@ -40,6 +40,7 @@
     <Compile Include="NugetBindingTests.fs" />
     <Compile Include="UnattendedReadinessTests.fs" />
     <Compile Include="CiPolicyTests.fs" />
+    <Compile Include="ShellStepTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
   <ItemGroup>

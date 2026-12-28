@@ -45,13 +45,36 @@ binding.
 | `vendor/nuget/<system>.lock` | `conditor.nuget-feed-lock/v1`: system, version, repository, tag, release-manifest digest, and per package its id, version, asset, digest and URL |
 | `NuGet.config` | Package source `echelon-vendor` = `vendor/nuget`, and `packageSourceMapping` that maps each package id to `echelon-vendor` and to no other source |
 
-When `NuGet.config` had no source mapping, Conditor adds an explicit
-`nuget.org` source mapped to `*`, so everything else restores as before.
-Existing sources, mappings and comments are kept. Conditor refuses, rather than
-overrides, two cases:
+An existing file is edited in place whatever its letter case: `dotnet new
+nugetconfig` names it `nuget.config`, and on Linux .NET reads that file before
+`NuGet.config`.
+
+When the file had no source mapping, Conditor adds an explicit `nuget.org`
+source mapped to `*`, after any `<clear/>`. Existing sources, mappings and
+comments are kept.
+
+With a mapping, .NET searches only the sources it names. So a file without a
+mapping that names an active source other than `nuget.org` is refused: that
+source would no longer be searched, and its private package ids would be looked
+up on nuget.org. The refusal names the sources and gives the mapping to add.
+As given, every source is still searched for every package; to look up private
+packages only in their own source, replace its `*` with their id prefix, such
+as `Company.*`. Disabled sources and entries before a `<clear/>` do not count.
+Conditor reads only this file: map a source that .NET inherits from a parent
+directory or your user configuration yourself.
+
+Conditor also refuses, rather than overrides, four cases, and `conditor verify`
+reports them:
 
 - an `echelon-vendor` key that points elsewhere;
-- a package id that another source already maps.
+- a package id that another source already maps;
+- two configuration files whose names differ only in letter case, because .NET
+  reads only one: merge them into `nuget.config` and delete the other;
+- a spelling .NET does not read on this system, such as `Nuget.Config` on Linux.
+
+`conditor init`, `conditor upgrade` and `conditor upgrade --current` (with
+`--check` too) report every refusal while planning, before any tool is upgraded
+or file is written.
 
 The consumer references the packages by exact version, as with any NuGet
 package.
@@ -71,8 +94,8 @@ package.
   - **Version change.** When the target set selects a newer version, the
     transition mode is `nuget-feed`. The previous version's package files are
     removed. Every exact pin of the package ids at the previous version moves
-    to the new one: `PackageVersion` or `PackageReference` `Version` attributes
-    in `*.props`, `*.targets`, `*.fsproj` and `*.csproj` outside `bin`, `obj`,
+    to the new one: `PackageVersion` or `PackageReference` versions, however
+    they are written (`docs/nuget-binding-upgrade.md`), in `*.props`, `*.targets`, `*.fsproj` and `*.csproj` outside `bin`, `obj`,
     `vendor`, `.git`, `.conditor` and `node_modules`. A pin at any other
     version or range is refused.
   - **Digest.** The feed changes are part of the plan digest.

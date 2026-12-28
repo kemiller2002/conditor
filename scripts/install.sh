@@ -122,12 +122,20 @@ persist_path() {
   mkdir -p "$(dirname "$rc")"
   [ -f "$rc" ] || : > "$rc"
 
+  # A block that does not end before the next one starts, or at all, is refused:
+  # the lines after its start may be the user's.
   clean="$tmp/profile.clean"
-  awk -v begin="$path_begin" -v end="$path_end" '
-    $0 == begin { skipping=1; next }
+  if ! awk -v begin="$path_begin" -v end="$path_end" '
+    $0 == begin { if (skipping) damaged=1; skipping=1; next }
     $0 == end { skipping=0; next }
     !skipping { print }
-  ' "$rc" > "$clean"
+    END { exit (skipping || damaged) }
+  ' "$rc" > "$clean"; then
+    echo "Conditor is installed, but $rc was not changed: its line '$path_begin' has no closing line '$path_end'." >&2
+    echo "Delete that line and the PATH line below it, or add the closing line after them, then run the installer again." >&2
+    echo "To leave $rc alone, set CONDITOR_NO_PATH_UPDATE=1 and add $INSTALL_DIR to PATH yourself." >&2
+    return 1
+  fi
 
   {
     cat "$clean"

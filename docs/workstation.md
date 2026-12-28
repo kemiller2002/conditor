@@ -111,6 +111,12 @@ Each step writes append-only entries to `~/.conditor/workstation/ledger.jsonl`:
 - An existing resource that Conditor did not create is never overwritten.
   If it already satisfies the receipt it is **adopted**, and adoption carries
   no uninstall authority. If it does not, the step fails.
+- A `~/.profile` whose managed block starts but does not end (after a hand
+  edit, for example) is never changed: the lines after the start may be yours.
+  `apply` stops at `shell-path`, and uninstall reports the file as `unresolved`.
+  To repair it, delete the `# >>> conditor:workstation-path >>>` line and
+  Conditor's PATH lines below it, or add the line
+  `# <<< conditor:workstation-path <<<` after them. Then plan again.
 
 ## Partial-failure rollback (CON-220..225)
 
@@ -118,6 +124,9 @@ On failure, Conditor reverses the Conditor-created effects of this run in
 reverse order, using the ledger:
 
 - Each reversal has its own receipt.
+- A command this run replaced is put back, with its ownership record and
+  install receipt, so a failed upgrade keeps the version that worked. The
+  registration the new version already made with Praxis is not reversed.
 - An indeterminate effect is retained for reconciliation instead of being
   guessed away.
 - User-owned and adopted resources are never touched.

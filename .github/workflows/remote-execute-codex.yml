@@ -210,6 +210,11 @@ jobs:
           git -C "$target" push origin "$TARGET_BRANCH"
 
       - name: Summary
+        # Values reach the shell as data only: the state is text from the target.
+        env:
+          TARGET: ${{ github.repository_owner }}/${{ inputs.target_repository }}
+          TARGET_BRANCH: ${{ inputs.branch }}
+          MODE: ${{ inputs.mode }}
         run: |
           state="unknown"
           context="$RUNNER_TEMP/conditor-target/.ros/context/current.json"
@@ -220,9 +225,9 @@ jobs:
           {
             echo "## Conditor remote Codex execution"
             echo
-            echo "- Repository: `${{ github.repository_owner }}/${{ inputs.target_repository }}`"
-            echo "- Branch: `${{ inputs.branch }}`"
-            echo "- Mode: `${{ inputs.mode }}`"
-            echo "- Praxis semantic state after provider exit: `$state`"
+            printf -- '- Repository: `%s`\n' "$TARGET"
+            printf -- '- Branch: `%s`\n' "$TARGET_BRANCH"
+            printf -- '- Mode: `%s`\n' "$MODE"
+            printf -- '- Praxis semantic state after provider exit: `%s`\n' "$state"
             echo "- Changes pushed with GitHub App identity"
           } >> "$GITHUB_STEP_SUMMARY"

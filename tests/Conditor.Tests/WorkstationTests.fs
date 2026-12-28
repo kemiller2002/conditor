@@ -621,3 +621,50 @@ let run (check: string -> bool -> unit) =
     let resumed = applyOk ctx4 (planFor ctx4 profile4)
     check "after reconciliation the bootstrap resumes" (resumed.Failed.IsNone)
     check "reconciliation refuses a step without an unknown effect" (Result.isError (Engine.reconcile ctx4 probe plan4 "alpha-extract"))
+
+    // A failed upgrade keeps the version that worked -------------------------
+    let home5, mirror5, _ = setup ()
+    let ctx5 = context home5 mirror5 None
+    let rid = Platform.runtimeIdentifier ()
+
+    let versions (version: string) =
+        profileFile mirror5 [ for id in [ "alpha"; "beta" ] -> (let name, sha = bundle mirror5 id version rid in id, version, name, sha) ]
+
+    let alpha5 = Path.Combine(home5, ".local", "bin", "alpha")
+    let alphaVersion () = (probe alpha5 [ "--version" ]).StandardOutput.Trim()
+    let installed5 = applyOk ctx5 (planFor ctx5 (versions "1.0.0"))
+    let upgrade5 = versions "2.0.0"
+    File.WriteAllText(Path.Combine(mirror5, $"beta-{rid}.tar.gz"), "tampered")
+    let failed5 = applyOk ctx5 (planFor ctx5 upgrade5)
+    check "the fixture upgrade fails after alpha was replaced" (installed5.Failed.IsNone && failed5.Completed |> List.contains "alpha-shim" && failed5.Failed |> Option.exists (fun (s, _) -> s = "beta-download"))
+    check "a failed upgrade puts back the command that worked" (File.Exists alpha5 && alphaVersion () = "alpha 1.0.0")
+    check "a failed upgrade removes the new version it installed" (not (Directory.Exists(Path.Combine(home5, ".local", "share", "echelon", "alpha", "2.0.0"))))
+    check "the restored command keeps its rollback receipt" (failed5.RolledBack |> List.contains ("alpha-shim", "match"))
+    check "the restored command is still Conditor's" (Ledger.ownership (Ledger.read ctx5) |> List.exists (fun (resource, record) -> resource = "~/.local/bin/alpha" && Map.tryFind "class" record = Some "conditor-created" && Map.tryFind "component" record = Some "alpha"))
+    check "the restored command still has a matching install receipt" (Ledger.stepStatus (Ledger.read ctx5) "alpha-shim" = Some "match")
+    let retried5 = applyOk ctx5 (planFor ctx5 (versions "2.0.0"))
+    check "the upgrade can be retried after its rollback" (retried5.Failed.IsNone && alphaVersion () = "alpha 2.0.0")
+
+    // A damaged managed block -----------------------------------------------
+    let opening, closing = Engine.blockBegin "workstation-path", Engine.blockEnd "workstation-path"
+    let mine = "export IMPORTANT=1\nalias deploy=./deploy\n"
+
+    for label, damaged in
+        [ "without its end", $"export EDITOR=vi\n{opening}\nexport PATH\n{mine}"
+          "that starts twice", $"{opening}\n{mine}{opening}\nexport PATH\n{closing}\n" ] do
+        let home6, mirror6, profile6 = setup ()
+        let ctx6 = context home6 mirror6 None
+        let shellProfile = Path.Combine(home6, ".profile")
+        File.WriteAllText(shellProfile, damaged)
+        let refused6 = applyOk ctx6 (planFor ctx6 profile6)
+        check $"apply leaves a profile with a block {label} as it was" (File.ReadAllText shellProfile = damaged)
+        check $"apply refuses a block {label} and says how to repair it" (refused6.Failed |> Option.exists (fun (s, why) -> s = "shell-path" && why.Contains "~/.profile" && why.Contains closing))
+
+        // The same damage made after an install blocks the uninstall.
+        File.Delete shellProfile
+        check $"apply succeeds once the profile with a block {label} is repaired" (applyOk ctx6 (planFor ctx6 profile6)).Failed.IsNone
+        File.WriteAllText(shellProfile, damaged)
+        let plan6 = Engine.uninstallPlan ctx6
+        check $"uninstall reports a block {label} as unresolved" (plan6.Actions |> List.exists (fun (r, _, a) -> r = "~/.profile" && (match a with Engine.UninstallAction.Unresolved why -> why.Contains closing | _ -> false)))
+        let uninstalled6 = Engine.uninstall ctx6 probe None plan6 plan6.Digest
+        check $"uninstall with a block {label} removes nothing" (Result.isError uninstalled6 && File.ReadAllText shellProfile = damaged && File.Exists(Path.Combine(home6, ".local", "bin", "alpha")))
