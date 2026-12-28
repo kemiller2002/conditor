@@ -36,7 +36,7 @@ let private usage () =
     Console.WriteLine "  conditor handoff [--resume] [--launcher codex|claude] --prompt-file ABSOLUTE_PATH [--manifest PATH] [--target PATH]"
     Console.WriteLine "  conditor start  [--preset NAME | --manifest PATH] [--check] [--launcher codex|claude] [--target PATH]"
     Console.WriteLine "  conditor supervise [--launcher claude|codex] [--permission-mode MODE] [--until ISO-8601] [--max-launches N] [--stop-file PATH] [--dry-run] [--manifest PATH] [--target PATH]"
-    Console.WriteLine "  conditor repo create --repository OWNER/NAME [--target PATH] [--public] [--deploy github-pages] [--dry-run]"
+    Console.WriteLine "  conditor repo create --repository OWNER/NAME [--target PATH] [--public] [--deploy github-pages] [--include-other-files] [--dry-run]"
     Console.WriteLine "  conditor requirements import [--target PATH] [--manifest PATH] [--check] [--authorize PLAN-DIGEST]"
     Console.WriteLine "  conditor workstation plan      [--profile NAME|PATH] --resolved-set PATH --resolved-set-sha256 SHA256 [--allow-downgrade] [--with OPTIONAL]* [--home DIR] [--json]"
     Console.WriteLine "  conditor workstation apply     --authorize PLAN-DIGEST [--profile NAME|PATH] --resolved-set PATH --resolved-set-sha256 SHA256 [--allow-downgrade] [--home DIR] [--artifact-mirror DIR] [--offline] [--praxis PATH] [--target-id ID] [--no-rollback]"
@@ -121,6 +121,12 @@ let private registerRepositoryComponents (target: string) (plan: InstallationPla
 
             let summary = result.StandardOutput.Trim().Split('\n') |> Array.tryLast |> Option.defaultValue ""
             Console.WriteLine $"  registration {comp.Id} {comp.Version}: {summary}"
+
+/// Runs a command that writes to `target` and, while the repository has no
+/// commits, records the files it created: `repo create` commits those without
+/// asking.
+let private recordingFiles (target: string) (action: unit -> 'result) =
+    WrittenFiles.recording ProcessRunner.runProcess target action
 
 let private run operation shouldExecute target selection =
     match Manifest.load selection.ManifestPath with
@@ -451,7 +457,7 @@ let private runStart checkOnly launcherOverride target selection =
                   "start --check is read-only. Run 'conditor init --preset <name>' first, or run 'conditor start --preset <name>' to initialize and launch." ]
             5
         | Ok(false, targetManifest) ->
-            let initialization = run Init true target selection
+            let initialization = recordingFiles target (fun () -> run Init true target selection)
 
             if initialization <> 0 then
                 initialization
@@ -1589,14 +1595,15 @@ let private runAdopt (args: string array) =
         | None ->
             if plan.Refusals.IsEmpty then 0 else 3
         | Some digest ->
-            match
+            let apply () =
                 Adoption.applyWithAuthority
                     ProcessRunner.runProcess
                     target
                     requestedName
                     registryAuthority
                     digest
-            with
+
+            match recordingFiles target apply with
             | Error errors ->
                 writeErrors errors
                 3
@@ -1641,23 +1648,27 @@ let private runRepository (args: string array) =
                 { Owner = owner
                   Name = name
                   Visibility = if hasFlag "--public" args then PublicRepository else PrivateRepository
-                  Deploy = deploy }
+                  Deploy = deploy
+                  IncludeOtherFiles = hasFlag FirstCommit.IncludeOption args }
 
             let run executable arguments = ProcessRunner.runProcess target executable arguments
 
             let planned =
                 RepositoryCreation.readProtection target
                 |> Result.bind (fun protection ->
-                    let local = RepositoryCreation.observeLocal run
                     let remote = RepositoryCreation.observeRemote run request
-                    RepositoryCreation.plan request local remote protection)
+                    let local = RepositoryCreation.observeLocal run target
+
+                    RepositoryCreation.plan request local remote protection
+                    |> Result.map (fun steps -> steps, local.FirstCommit |> Result.map FirstCommit.consented |> Result.defaultValue []))
 
             match planned with
             | Error errors ->
                 Console.Error.WriteLine $"Conditor will not create {RepositoryCreation.fullName request}:"
                 errors |> List.iter (fun error -> Console.Error.WriteLine $"  - {error}")
                 3
-            | Ok steps when hasFlag "--dry-run" args ->
+            | Ok(steps, consented) when hasFlag "--dry-run" args ->
+                consented |> List.iter (fun (line: string) -> Console.WriteLine line)
                 Console.WriteLine $"Dry run: nothing was created or changed. Creating {RepositoryCreation.fullName request} from {target} would run:"
 
                 steps
@@ -1671,7 +1682,9 @@ let private runRepository (args: string array) =
                     | _ -> ())
 
                 0
-            | Ok steps ->
+            | Ok(steps, consented) ->
+                consented |> List.iter (fun (line: string) -> Console.WriteLine line)
+
                 let withBody (body: string) (action: string -> ProcessResult) =
                     let path = Path.Combine(Path.GetTempPath(), $"conditor-github-{Guid.NewGuid():N}.json")
 
@@ -1699,15 +1712,19 @@ let private runRepository (args: string array) =
                     |> List.filter (String.IsNullOrWhiteSpace >> not)
                     |> List.iter (fun line -> Console.Error.WriteLine $"           {line}")
 
-                    for remaining in step :: outcome.Remaining do
-                        Console.Error.WriteLine $"  to do    {remaining.Description}: {RepositoryCreation.commandLine remaining}"
+                    if not (RepositoryCreation.reachedGitHub outcome) then
+                        Console.Error.WriteLine "This run stopped before it reached GitHub. Fix the cause, then run the same command again."
+                    else
+                        for remaining in step :: outcome.Remaining do
+                            Console.Error.WriteLine $"  to do    {remaining.Description}: {RepositoryCreation.commandLine remaining}"
 
-                        match remaining.Command with
-                        | GitHubWithBody(_, body) ->
-                            body.TrimEnd().Split('\n') |> Array.iter (fun line -> Console.Error.WriteLine $"             {line}")
-                        | _ -> ()
+                            match remaining.Command with
+                            | GitHubWithBody(_, body) ->
+                                body.TrimEnd().Split('\n') |> Array.iter (fun line -> Console.Error.WriteLine $"             {line}")
+                            | _ -> ()
 
-                    Console.Error.WriteLine "Nothing was rolled back. Fix the cause, then run the remaining steps by hand."
+                        Console.Error.WriteLine "Nothing was rolled back. Fix the cause, then run the remaining steps by hand."
+
                     1
     | _ ->
         usage ()
@@ -2046,16 +2063,17 @@ let private runRehearsal (args: string array) =
                 writeErrors errors
                 2
             | Ok config ->
-                match Rehearsal.runWithProcess target config with
-                | Error error ->
-                    Console.Error.WriteLine error
-                    3
-                | Ok receipt ->
-                    if hasFlag "--json" args then Console.Write(Rehearsal.toJson receipt)
-                    else
-                        Console.WriteLine $"READY rehearsal={receipt.RehearsalId} workspace={receipt.WorkspaceId} commit={receipt.PublishedCommit.Value}"
-                        Console.WriteLine $"receipt={receipt.Path}"
-                    0
+                recordingFiles target (fun () ->
+                    match Rehearsal.runWithProcess target config with
+                    | Error error ->
+                        Console.Error.WriteLine error
+                        3
+                    | Ok receipt ->
+                        if hasFlag "--json" args then Console.Write(Rehearsal.toJson receipt)
+                        else
+                            Console.WriteLine $"READY rehearsal={receipt.RehearsalId} workspace={receipt.WorkspaceId} commit={receipt.PublishedCommit.Value}"
+                            Console.WriteLine $"receipt={receipt.Path}"
+                        0)
     | _ ->
         usage ()
         2
@@ -2122,11 +2140,13 @@ let private execute (args: string array) =
             | Ok selection ->
                 match command with
                 | "plan" -> run Init false target selection
-                | "init" -> run Init true target selection
-                | "verify" -> run Verify true target selection
+                | "init" -> recordingFiles target (fun () -> run Init true target selection)
+                | "verify" -> recordingFiles target (fun () -> run Verify true target selection)
                 | "doctor" -> runDoctor (hasFlag "--json" args) target selection.ManifestPath
                 | "status" -> runStatus (hasFlag "--json" args) target selection.ManifestPath
-                | "repair" -> runRepair target selection.ManifestPath
+                | "repair" -> recordingFiles target (fun () -> runRepair target selection.ManifestPath)
+                | "upgrade" when not (hasFlag "--check" args) ->
+                    recordingFiles target (fun () -> runUpgrade args false target selection.ManifestPath)
                 | "upgrade" -> runUpgrade args (hasFlag "--check" args) target selection.ManifestPath
                 | "resume" -> runResume (optionValue "--launcher" args) target selection.ManifestPath
                 | "handoff" ->

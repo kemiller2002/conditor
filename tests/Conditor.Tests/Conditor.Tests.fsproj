@@ -34,6 +34,8 @@
     <Compile Include="RehearsalTests.fs" />
     <Compile Include="BranchProtectionTests.fs" />
     <Compile Include="RepositoryCreationTests.fs" />
+    <Compile Include="FirstCommitTests.fs" />
+    <Compile Include="FirstCommitGuardTests.fs" />
     <Compile Include="SupervisorTests.fs" />
     <Compile Include="RequirementsImportTests.fs" />
     <Compile Include="NugetFeedTests.fs" />

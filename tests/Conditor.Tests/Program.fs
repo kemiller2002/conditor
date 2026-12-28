@@ -1281,6 +1281,8 @@ UnattendedReadinessTests.run check
 CiPolicyTests.run check
 ShellStepTests.run check
 RepositoryCreationTests.run check
+FirstCommitTests.run check
+FirstCommitGuardTests.run check
 SupervisorTests.run check
 RequirementsImportTests.run check
 

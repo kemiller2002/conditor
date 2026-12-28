@@ -143,7 +143,26 @@ conditor repo create --repository OWNER/NAME --target .
 
 It records the bootstrap as the first commit when the target has none, creates the repository (private unless `--public`), adds it as `origin` and pushes `main`. It then allows auto-merge with merge commits only (squash or rebase merges would orphan Praxis checkpoint commits), deletes merged branches, gives workflows a read-only token, and applies the branch protection the scaffold declares in `.github/branch-protection.json`. `--deploy github-pages` also enables Pages for GitHub Actions and sets `DEPLOY_TARGET`.
 
-It refuses, creating nothing, when the target is not on `main`, has uncommitted changes on top of commits, already has `origin`, or when the GitHub repository already exists or its existence cannot be determined. It uses the `gh` CLI and its authentication. A step that fails stops the run; nothing is rolled back, and the remaining commands are printed.
+It refuses, creating nothing, when the target is not on `main`, has uncommitted changes on top of commits, already has `origin`, or when the GitHub repository already exists or its existence cannot be determined. It uses the `gh` CLI and its authentication. A step that fails stops the run; nothing is rolled back. If GitHub was not reached yet, run the same command again; otherwise the remaining commands are printed.
+
+It also refuses when the first commit would hold files that neither Conditor nor a component it ran wrote. It names up to 20 of them, likely secrets such as `.env` first, gives the total, changes nothing and exits 3. `--dry-run` gives the same answer.
+
+- To leave a file out, move it away or add it to `.gitignore`. Ignored files are never committed.
+- To commit and push all of them, add `--include-other-files`. The files are still named, with a warning for names that suggest a secret. No other option implies this one.
+
+A file you changed after Conditor wrote it counts as yours, except a `.gitignore` that Conditor wrote. So does a file that was there before Conditor added to it. A `conditor.json` you wrote needs no option while it is the one the lock records. Files that later commands write, such as `praxis work` or `npm install`, count as yours too.
+
+`init`, `verify`, `repair`, `upgrade`, `adopt`, `rehearsal init` and `start --preset` record the files they create in `.git/conditor/written-files.json` until the first commit. The record is never committed. Run `git init` before `conditor init`: without a record, every file is named. The same happens in a repository that an earlier Conditor release initialized. Ctrl-C keeps the record; a command that is killed outright (`kill -9`, power loss) loses it, and its files are then named.
+
+**Limit:** components do not report what they write, so a file you save in the target while one of these commands runs is taken for Conditor's. Do not work in the target meanwhile. Conditor never takes a file for its own when its name suggests a secret, or when its content was already in one of your files, such as a renamed or backup copy.
+
+Only the files checked are committed. A file that appears after the check is not. Your Git hooks run, and Conditor then compares the commit with the checked files before it contacts GitHub to create anything. If a hook added, dropped or changed a file, Conditor undoes the commit, leaves the files on disk alone, names the difference and stops:
+
+- A formatter hook stops the first run too, because the result is not what was checked. Run the command again: the formatted files are named as changed, and `--include-other-files` publishes them.
+- If a hook makes a change every time, review it, make the first commit yourself and run the command again.
+- If a run is killed between the commit and this comparison, the next run compares first and refuses a commit that differs. It says how to undo or accept that commit.
+
+When the target already has commits, Conditor commits nothing and asks nothing: it pushes the history you made.
 
 ## Import the requirements
 

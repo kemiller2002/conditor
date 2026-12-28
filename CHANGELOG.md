@@ -6,6 +6,16 @@ Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
 ## Unreleased
 
+- **`conditor repo create` no longer publishes files it did not write.** In a
+  repository without commits it used to commit and push everything Git did not
+  ignore. It now stops, names the files that neither Conditor nor its components
+  wrote, and changes nothing. Move or ignore them, or add
+  `--include-other-files` to publish them. A repository that an earlier release
+  initialized, or where `git init` ran after `conditor init`, has no record of
+  Conditor's files, so every file is named once. If a Git hook changes that
+  first commit, Conditor undoes it and stops before anything is published.
+- **Git output is read as UTF-8 on every platform**, so names with other
+  letters are right on Windows too.
 - **A failed workstation upgrade keeps the version that worked.** Rollback
   puts back the command the run replaced, with its ownership record and
   receipt, instead of removing it.

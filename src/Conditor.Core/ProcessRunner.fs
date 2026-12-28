@@ -3,6 +3,7 @@ namespace Conditor.Core
 open System
 open System.Diagnostics
 open System.IO
+open System.Text
 
 module ProcessRunner =
     let private hasDirectoryPart (executable: string) =
@@ -48,6 +49,14 @@ module ProcessRunner =
 
     let resolveExecutable (executable: string) = resolveExecutableIn [] executable
 
+    /// The encoding of a tool's output, where it is known. Git writes paths as
+    /// UTF-8 whatever the console's code page is (Windows); None keeps the
+    /// platform default.
+    let outputEncoding (executable: string) : Encoding option =
+        match (Path.GetFileNameWithoutExtension executable |> string).ToLowerInvariant() with
+        | "git" -> Some(UTF8Encoding false)
+        | _ -> None
+
     let private start (preferred: string list) workingDirectory (executable: string) (resolved: string) arguments =
         try
             let info = ProcessStartInfo()
@@ -56,6 +65,11 @@ module ProcessRunner =
             info.UseShellExecute <- false
             info.RedirectStandardOutput <- true
             info.RedirectStandardError <- true
+
+            outputEncoding executable
+            |> Option.iter (fun encoding ->
+                info.StandardOutputEncoding <- encoding
+                info.StandardErrorEncoding <- encoding)
 
             // A tool that runs another tool (praxis running ordo) must find the
             // same copies Conditor resolved, so the child sees the preferred
