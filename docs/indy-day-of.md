@@ -78,9 +78,11 @@ three steps and does nothing else. Decisions: `DF-CON-2026-A001`
   1.3.1, Folio 0.4.3 and the Echelon theme 1.1.3 from echelon-registry#130;
   the preset keeps following echelon-current, which does not select them
   yet), 0.10.34 changes praxis (every project; it qualifies Praxis 3.27.0
-  from echelon-registry#135, which echelon-current never selected), and
+  from echelon-registry#135, which echelon-current never selected),
   0.10.35 changes praxis (every project; it qualifies Praxis 3.27.1, which
-  echelon-current 1.45.0 selects). It installs Praxis 3.27.1, which adds
+  echelon-current 1.45.0 selects), and 0.10.37 changes forma (it qualifies
+  Forma 2.2.1 from echelon-registry#142; the preset keeps Forma 1.3.1 until
+  echelon-current 1.47.0 is approved). It installs Praxis 3.27.1, which adds
   completion-evidence integrity (praxis#324) and the per-ref starter
   workflow (praxis#326) to 3.26.0, which
   presents its web and hub pages with Forma 1.0.1 and the Echelon theme 1.1.0,

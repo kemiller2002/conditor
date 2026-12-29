@@ -2518,6 +2518,73 @@ let runKickoffSet1460 (check: string -> bool -> unit) =
             | Error errors, _
             | _, Error errors -> check $"the kickoff manifest plans under echelon-current 1.46.0: {joined errors}" false)
 
+/// echelon-current 1.47.0 (linux-x64), byte for byte what the Registry's own
+/// tools resolve on echelon-registry#142: proposed, not approved. Against
+/// 1.46.0 it moves only Forma 1.3.1 -> 2.2.1.
+let private echelonCurrent1470 =
+    Path.Combine(repositoryRoot, "tests", "fixtures", "registry", "echelon-current-1.47.0-linux-x64.json")
+
+/// The kickoff manifest with the Forma version 1.47.0 selects.
+let private kickoffComponents1470 =
+    kickoffComponents1450.Replace("""{"id":"forma","version":"1.3.1"}""", """{"id":"forma","version":"2.2.1"}""")
+
+let runKickoffSet1470 (check: string -> bool -> unit) =
+    if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
+        check "echelon-current 1.47.0 kickoff-set qualification (linux-x64 set) is skipped on this platform" true
+    else
+        let set = File.ReadAllBytes echelonCurrent1470
+
+        check "the vendored echelon-current 1.47.0 set is the Registry tools' resolution of the proposed cut"
+            (sha256Hex set = "be390ace370bdea1f54927fbb609dadffb1991034fb0f47c29fb738dde4d46ab")
+
+        use document = JsonDocument.Parse set
+        use previous = JsonDocument.Parse(File.ReadAllBytes echelonCurrent1460)
+
+        let versions (root: JsonElement) =
+            root.GetProperty("components").EnumerateArray()
+            |> Seq.map (fun c -> c.GetProperty("systemId").GetString() |> Option.ofObj |> Option.defaultValue "", c.GetProperty("version").GetString() |> Option.ofObj |> Option.defaultValue "")
+            |> Map.ofSeq
+
+        let now = versions document.RootElement
+        let before = versions previous.RootElement
+
+        check "1.47.0 selects Forma 2.2.1 and keeps every other selection of 1.46.0"
+            (before |> Map.tryFind "forma" = Some "1.3.1"
+             && now |> Map.tryFind "forma" = Some "2.2.1"
+             && now.Remove "forma" = before.Remove "forma")
+
+        check "1.47.0 selects Forma at tag v2.2.1, the release's commit and package digest"
+            (document.RootElement.GetProperty("components").EnumerateArray()
+             |> Seq.tryFind (fun c -> c.GetProperty("systemId").GetString() = "forma")
+             |> Option.exists (fun c ->
+                 c.GetProperty("tag").GetString() = "v2.2.1"
+                 && c.GetProperty("commit").GetString() = "20c8282046200254ed2323f23cac3a1f9bf9cb7d"
+                 && c.GetProperty("artifacts").EnumerateArray()
+                    |> Seq.exists (fun a ->
+                        a.GetProperty("name").GetString() = "echelon-foundry-design-system-2.2.1.tgz"
+                        && a.GetProperty("sha256").GetString() = "79d7a63b2ecb3667a71168a9c31ff885863532200b27009a178f1f0244e6ac51")))
+
+        check "Conditor qualifies every 1.47.0 selection that has a component descriptor at exactly the selected version"
+            (now
+             |> Map.forall (fun id version ->
+                 Registry.qualifiedVersions id |> Option.forall (Set.contains version)))
+
+        withTarget (fun target ->
+            match planUnderAuthority target set kickoffComponents1470, planUnderAuthority target (File.ReadAllBytes echelonCurrent1460) kickoffComponents1450 with
+            | Ok plan, Ok earlier ->
+                let moved = dependenciesOf plan |> Map.filter (fun name pin -> dependenciesOf earlier |> Map.tryFind name <> Some pin)
+
+                check "under 1.47.0 the kickoff manifest moves one pin, Forma, to its Registry release asset"
+                    (moved = Map.ofList [ "@echelon-foundry/design-system", "https://github.com/kemiller2002/forma/releases/download/v2.2.1/echelon-foundry-design-system-2.2.1.tgz" ])
+
+                check "under 1.47.0 the scaffolded pages are the pages of 1.46.0, byte for byte"
+                    ([ "src/kernel/index.html"; "src/kernel/print.html" ]
+                     |> List.forall (fun page ->
+                         scaffoldFiles plan |> Map.containsKey page
+                         && scaffoldFiles plan |> Map.tryFind page = (scaffoldFiles earlier |> Map.tryFind page)))
+            | Error errors, _
+            | _, Error errors -> check $"the kickoff manifest plans under echelon-current 1.47.0: {joined errors}" false)
+
 let runRegistryDistribution (check: string -> bool -> unit) =
     if Workstation.Platform.runtimeIdentifier () <> "linux-x64" then
         check "Registry distribution scaffold fixtures (linux-x64 sets) are skipped on this platform" true

@@ -12,6 +12,9 @@ module EchelonCurrent
 /// descriptor. 1.44.0 moved only Fides, Dokimos, Strata and limen-fsharp, none
 /// of which has a descriptor, and 1.46.0 (echelon-registry#141, sha256
 /// d47e5626...) moves only Fides 0.3.0 -> 0.4.0, so this list is also 1.46.0's.
+/// 1.47.0 (proposed, echelon-registry#142) moves only Forma 1.3.1 -> 2.2.1;
+/// Conditor qualifies that version, and this list and the presets move once the
+/// owner approves the set.
 /// Arca, Dokimos,
 /// Percepta Semantic, Strata, Fides, Summa Contracts and Limen F# are selected
 /// but have no Conditor descriptor (Conditor installs Arca through the

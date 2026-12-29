@@ -178,7 +178,11 @@ module WebPackageBoundary =
         [ { Id = "forma"
             Release = "1.0.0"
             Migration =
-              "Forma 1.0.0 renames its ef- namespace to forma- (FORMA-NS-001: every .ef-* class, --ef-* property, data-ef-* attribute and <ef-*> tag; data-ef-brand is data-forma-brand) and removes Echelon branding (BNR-001, EDS-ADR-002: dist/brands/echelon.css and the Echelon marketing bundles are gone). Before authorizing, migrate the application's source with the target release's codemod (dotnet run --project <package>/tools/NamespaceMigrator/NamespaceMigrator.fsproj -- <paths>, then --check), and declare echelon-theme for an Echelon application." } ]
+              "Forma 1.0.0 renames its ef- namespace to forma- (FORMA-NS-001: every .ef-* class, --ef-* property, data-ef-* attribute and <ef-*> tag; data-ef-brand is data-forma-brand) and removes Echelon branding (BNR-001, EDS-ADR-002: dist/brands/echelon.css and the Echelon marketing bundles are gone). Before authorizing, migrate the application's source with the target release's codemod (dotnet run --project <package>/tools/NamespaceMigrator/NamespaceMigrator.fsproj -- <paths>, then --check), and declare echelon-theme for an Echelon application." }
+          { Id = "forma"
+            Release = "2.0.0"
+            Migration =
+              "Forma 2.0.0 removes and renames no class, attribute or token, but changes the layout of existing markup: layout slots are query containers, so a component in a narrow column takes its narrow layout, several components stack below 20rem, and tile rows wrap. Its checker also refuses markup that 1.x accepted (for example a described select, checkbox or switch without aria-labelledby, FORMA-P027). Before authorizing, review the application's pages at wide and narrow widths against the target release, and run its own checks." } ]
 
     /// The boundaries a move of `id` from `fromVersion` to `toVersion`
     /// crosses. Unparseable versions cross nothing; the transition's own
