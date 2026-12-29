@@ -4875,19 +4875,19 @@
         "EXE-20261229T160428029Z-7c2deab4"
       ],
       "latestCheckpoint": {
-        "id": "f8ac22f057f2432fedf3f9dc",
-        "recordedAt": "2026-12-29T16:08:24Z",
+        "id": "1f6f261e4d7d46998d5e9bbc",
+        "recordedAt": "2026-12-29T16:10:52Z",
         "executionId": "EXE-20261229T160428029Z-7c2deab4",
         "repository": "conditor",
         "branch": "claude/lucid-mayer-mbj2nr",
-        "commit": "e40d6ecb2871e28a0616326ea93cc7ea309b10fe",
+        "commit": "7afd816ca3eb6e50942bcd3dd6180f44e289358a",
         "remote": {
           "name": "origin",
           "url": "https://github.com/kemiller2002/conditor"
         },
         "remoteBranch": "claude/lucid-mayer-mbj2nr",
-        "remoteCommit": "e40d6ecb2871e28a0616326ea93cc7ea309b10fe",
-        "summary": "Forma 2.2.1 qualified; tests and a real upgrade pass",
+        "remoteCommit": "7afd816ca3eb6e50942bcd3dd6180f44e289358a",
+        "summary": "CI smoke test expects Forma 2.2.1; every build-test step passes locally",
         "nextAction": "Owner merges the PR, which releases Conditor 0.10.37",
         "verification": {
           "status": "verified",
