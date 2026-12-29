@@ -174,6 +174,13 @@ type PlanActionKind =
     | NugetFeedInstall
     | NugetFeedVerify
 
+/// What setting up a feed changes besides the feed itself.
+type NugetFeedEffects =
+    { /// The other package sources it maps, each with its patterns.
+      Sources: (string * string list) list
+      /// Vendored package files it replaces: their bytes are not the Registry's.
+      Replaced: string list }
+
 type ActionExecution =
     | ExternalProcess of executable: string * arguments: string list
     | GitHubSourceProcess of source: GitHubSource * arguments: string list
@@ -182,8 +189,9 @@ type ActionExecution =
     | MaterializeSourceFile of source: GitHubSource * relativePath: string
     | EnsurePraxisMission of mission: PraxisMission
     /// Establish the release's local NuGet feed; `previousVersion` is the
-    /// version whose exact pins move to this release.
-    | EnsureNugetFeed of release: NugetFeedRelease * previousVersion: string option
+    /// version whose exact pins move to this release, and `effects` is
+    /// what else it changes.
+    | EnsureNugetFeed of release: NugetFeedRelease * previousVersion: string option * effects: NugetFeedEffects
     /// Prove the release's local NuGet feed is established.
     | VerifyNugetFeed of release: NugetFeedRelease
 

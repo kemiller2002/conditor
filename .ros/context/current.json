@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-28T10:01:36Z",
+  "updatedAt": "2026-12-29T00:29:42Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4821,6 +4821,48 @@
       },
       "completedAt": "2026-12-28T10:01:36Z",
       "conclusion": "First commit holds only checked files; others are named and need an explicit option; 2089 tests pass"
+    },
+    {
+      "id": "WI-0106",
+      "type": "task",
+      "state": "complete",
+      "semanticState": "complete",
+      "evidence": [
+        {
+          "type": "implementation",
+          "path": "src/Conditor.Core/NugetConfiguration.fs"
+        },
+        {
+          "type": "tests",
+          "path": "tests/Conditor.Tests/NugetSourcesTests.fs"
+        }
+      ],
+      "updatedAt": "2026-12-29T00:29:42Z",
+      "telemetryExecutionIds": [
+        "EXE-20261229T002939020Z-8afa4cc0"
+      ],
+      "latestCheckpoint": {
+        "id": "b18f0153ce817c0260c4dd88",
+        "recordedAt": "2026-12-29T00:29:41Z",
+        "executionId": "EXE-20261229T002939020Z-8afa4cc0",
+        "repository": "conditor",
+        "branch": "claude/keep-package-sources",
+        "commit": "d6fba66fde981cc68c8c4a5a0eaee7e1d026157a",
+        "remote": {
+          "name": "origin",
+          "url": "https://github.com/kemiller2002/conditor"
+        },
+        "remoteBranch": "claude/keep-package-sources",
+        "remoteCommit": "d6fba66fde981cc68c8c4a5a0eaee7e1d026157a",
+        "summary": "Every source in use stays searched; pinned packages come only from the feed; 2296 tests pass",
+        "nextAction": "Complete",
+        "verification": {
+          "status": "verified",
+          "mechanism": "git-remote-observation"
+        }
+      },
+      "completedAt": "2026-12-29T00:29:42Z",
+      "conclusion": "Every source in use stays searched; pinned packages come only from the feed; 2296 tests pass"
     }
   ]
 }

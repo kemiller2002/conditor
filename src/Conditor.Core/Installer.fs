@@ -34,10 +34,30 @@ module Installer =
             $"materialize github:{source.Repository}#{source.Commit} -> {relativePath}"
         | EnsurePraxisMission mission ->
             $"praxis mission {mission.Id} -> ready"
-        | EnsureNugetFeed(release, _) ->
-            $"nuget feed {release.Id}@{release.Version} -> {NugetFeed.FeedDirectory}"
+        | EnsureNugetFeed(release, _, effects) ->
+            [ yield $"nuget feed {release.Id}@{release.Version} -> {NugetFeed.FeedDirectory}"
+              yield! NugetFeed.plannedText effects.Sources |> Option.toList
+              for path in effects.Replaced do
+                  yield $"will replace {path}, because its bytes did not match the Registry digest" ]
+            |> String.concat "; "
         | VerifyNugetFeed release ->
             $"verify nuget feed {release.Id}@{release.Version} in {NugetFeed.FeedDirectory}"
+
+    /// The lines that say what a finished plan's feeds changed.
+    let feedOutcome (plan: InstallationPlan) : string list =
+        let effects = plan.Actions |> List.choose (fun action -> match action.Execution with EnsureNugetFeed(_, _, effects) -> Some effects | _ -> None)
+
+        (effects |> List.collect _.Sources |> NugetFeed.writtenText |> Option.toList)
+        @ (effects
+           |> List.collect _.Replaced
+           |> List.map (fun path -> $"Replaced {path}: its bytes did not match the Registry digest."))
+
+    /// Puts the feed's files back when a command that sets one up fails.
+    let restoringFeed target (plan: InstallationPlan) (action: unit -> Result<'value, string list>) =
+        if plan.Actions |> List.exists (fun step -> step.Kind = NugetFeedInstall) then
+            NugetFeed.restoringOnFailure target action
+        else
+            action ()
 
     let private safePath target relativePath =
         let root = Path.GetFullPath target
@@ -308,8 +328,8 @@ module Installer =
                     match Mission.ensure target mission with
                     | Ok() -> loop signals remaining
                     | Error errors -> stopped action errors
-                | EnsureNugetFeed(release, previousVersion) ->
-                    match NugetFeed.ensure NugetFeed.defaultFetch target previousVersion release with
+                | EnsureNugetFeed(release, previousVersion, _) ->
+                    match NugetFeed.ensure (NugetFeed.fetchVendored target NugetFeed.defaultFetch) target previousVersion release with
                     | Ok() -> loop signals remaining
                     | Error errors -> stopped action errors
                 | VerifyNugetFeed release ->
@@ -334,7 +354,7 @@ module Installer =
                                result.StandardError.Trim() ]
                              |> List.filter (String.IsNullOrWhiteSpace >> not))
 
-        loop [] plan.Actions
+        restoringFeed target plan (fun () -> loop [] plan.Actions)
 
     let executeWithSignals target manifestPath (plan: InstallationPlan) =
         executeWithSignalsUsing ProcessRunner.run target manifestPath plan

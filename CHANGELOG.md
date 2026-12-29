@@ -23,11 +23,26 @@ Entries start at 0.10.31; earlier history is in the git tags and pull requests.
   `nuget.config` is edited in place. Two files that differ only in letter case
   are refused, and `conditor verify` reports them: merge them into
   `nuget.config`. An added `nuget.org` source goes after any `<clear/>`.
-- **A NuGet feed no longer hides your other package sources.** A configuration
-  that names an active source other than `nuget.org` and has no package source
-  mapping is refused, and nothing is written. The message names the sources and
-  gives the lines to add. A file Conditor already configured is not changed:
-  if it holds a private source that nothing maps, map it yourself.
+- **A NuGet feed no longer hides your other package sources.** Every source in
+  use stays searched, with those .NET inherits from parent directories, your
+  user configuration and the machine. Conditor maps each one by name in the
+  repository's `NuGet.config`; it never writes an inherited address or
+  credential, and refuses an inherited source name that may hold one. The commands print
+  the names: check them before you commit the file. A mapping you wrote is not
+  changed. A personal mapping is copied only when `nuget.org` still serves every
+  package that matches no other pattern; the patterns are printed, because
+  packages that match them need that source on every machine. See `docs/nuget-feed-contract.md`.
+- **Repositories set up the old way are repaired.** `conditor verify` now fails
+  when the repository's file declares a source that the old mapping left out.
+  `conditor upgrade` or `conditor upgrade --current` maps it, so .NET looks for
+  every package there again; the message says how to keep a restriction. `conditor doctor`
+  warns about a source that only your machine has.
+- **A failed `init`, `repair` or `upgrade` puts the feed files back.**
+  `NuGet.config` and `vendor/nuget` are as they were, and the message says so.
+  A vendored package that is replaced because its bytes changed is named.
+- **An inherited setting can no longer send a feed package elsewhere.** A
+  parent or user configuration that maps a feed package to another source, or
+  that defines or disables `echelon-vendor`, is refused, and the file is named.
 - **NuGet configuration problems are found while planning.** `conditor init`,
   `conditor upgrade` and `conditor upgrade --current --check` report them before
   any tool is upgraded or file is written.

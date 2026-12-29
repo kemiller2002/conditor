@@ -12,6 +12,7 @@ open System.IO
 open System.Security.Cryptography
 open System.Text
 open System.Text.Json
+open System.Xml.Linq
 open Conditor.Core
 open Conditor.Core.Workstation
 
@@ -494,7 +495,7 @@ let private configurationFile (check: string -> bool -> unit) =
             check "an existing nuget.config is edited in place, not joined by a second file" (names target = [ "nuget.config" ])
             let written = File.ReadAllText(Path.Combine(target, "nuget.config"))
             check "the file .NET reads maps the packages to the feed" (NugetFeed.checkConfiguration written ids).IsEmpty
-            check "the source everything else is mapped to survives <clear/>" (written.IndexOf("<clear", StringComparison.Ordinal) < written.IndexOf("key=\"nuget.org\"", StringComparison.Ordinal))
+            check "the source in use stays searched, and no other is added" (written.Contains "<packageSource key=\"nuget\">" && not (written.Contains "nuget.org\""))
             check "a feed in nuget.config verifies" (NugetFeed.verify target arca).IsEmpty)
 
     withRepository [] (fun target ->
@@ -520,8 +521,20 @@ let private configurationFile (check: string -> bool -> unit) =
         let result = NugetFeed.ensure (fetchFixtures None) target None arca
         check "a configuration .NET does not read here is refused; one it reads is edited" (result.IsError = caseSensitive && names target = [ "Nuget.Config" ]))
 
-/// A source mapping makes .NET search only mapped sources. A configuration
-/// that names other sources and maps none is refused, never guessed.
+let private value (name: string) (entry: XElement) =
+    entry.Attribute(XName.Get name) |> Option.ofObj |> Option.map _.Value |> Option.defaultValue ""
+
+/// The sources an effective NuGet.config section maps, with their patterns.
+let private mappedSources (text: string) =
+    XDocument.Parse(text).Descendants(XName.Get "packageSourceMapping")
+    |> Seq.collect _.Elements()
+    |> Seq.toList
+    |> List.fold (fun kept entry -> if entry.Name.LocalName = "clear" then [] else kept @ [ entry ]) []
+    |> List.map (fun source ->
+        value "key" source, source.Elements() |> Seq.map (value "pattern") |> List.ofSeq)
+
+/// A source mapping makes .NET search only mapped sources, so every source in
+/// use is mapped to everything when the file had no mapping.
 let private unmappedSources (check: string -> bool -> unit) =
     let arca = release "0.1.0"
     let ids = arca.Packages |> List.map _.PackageId
@@ -531,11 +544,6 @@ let private unmappedSources (check: string -> bool -> unit) =
     let sources (inner: string) (rest: string) = $"<configuration>\n<packageSources>{inner}</packageSources>\n{rest}</configuration>\n"
     let disabled (keys: string) = $"<disabledPackageSources>{keys}</disabledPackageSources>"
     let configured text = NugetFeed.configure (Some text) ids
-
-    /// The mapping a refusal says to add.
-    let offered (error: string) =
-        let first, last = error.IndexOf "<packageSourceMapping>", error.IndexOf "</packageSourceMapping>"
-        if first < 0 || last < 0 then "" else error.Substring(first, last - first) + "</packageSourceMapping>"
 
     for label, text, named, unnamed in
         [ "one private source after <clear/>", sources $"<clear/>{corp}" "", [ "corp" ], [ "nuget.org" ]
@@ -550,26 +558,17 @@ let private unmappedSources (check: string -> bool -> unit) =
           // .NET compares these keys with their letter case.
           "a disabled key in another letter case", sources $"<clear/>{corp}" (disabled """<add key="CORP" value="true" />"""), [ "corp" ], []
           "a disabled entry that <clear/> drops", sources $"<clear/>{corp}" (disabled """<add key="corp" value="true" /><clear />"""), [ "corp" ], []
-          "nuget.org under another key while nuget.org is disabled", sources (publicOrg + publicOrg.Replace("nuget.org\" value", "gallery\" value")) (disabled """<add key="nuget.org" value="true" />"""), [ "gallery" ], [ "\"nuget.org\"" ]
+          "nuget.org under another key while nuget.org is disabled", sources (publicOrg + publicOrg.Replace("nuget.org\" value", "gallery\" value")) (disabled """<add key="nuget.org" value="true" />"""), [ "gallery" ], [ "nuget.org" ]
           "an address that only resembles nuget.org", sources """<clear/><add key="corp" value="https://api.nuget.org.corp.test/v3/index.json" />""" "", [ "corp" ], []
-          "a key that XML must escape", sources """<clear/><add key="R&amp;D &quot;x&quot;" value="../rd" />""" "", [ "R&amp;D" ], [] ] do
+          "a key that XML must escape", sources """<clear/><add key="R&amp;D &quot;x&quot;" value="../rd" />""" "", [ "R&D \"x\"" ], [] ] do
         match configured text with
-        | Ok _ -> check $"{label} must be refused" false
-        | Error error ->
-            let lines = offered error
-            check $"{label} is refused, naming what to map" (named |> List.forall lines.Contains && not (unnamed |> List.exists lines.Contains))
-
-            // The lines work as given, in place of a mapping that maps nothing.
-            let start, finish = text.IndexOf("<packageSourceMapping", text.LastIndexOf "-->" |> max 0), text.LastIndexOf "</packageSourceMapping>"
-            let without = if start < 0 || finish < start then text else text.Remove(start, finish + "</packageSourceMapping>".Length - start)
-            let without = if text.Contains "<!-- none -->" then sources $"<clear/>{corp}" "" else without
-            let repaired = without.Replace("</configuration>", lines + "</configuration>")
-
-            check
-                $"{label} is accepted with the lines the refusal gives"
-                (match configured repaired with
-                 | Ok written -> (NugetFeed.checkConfiguration written ids).IsEmpty && configured written = Ok written
-                 | Error _ -> false)
+        | Error error -> check $"{label} is configured: {error}" false
+        | Ok written ->
+            let mapped = mappedSources written |> Map.ofList
+            check $"{label} stays searched for every package" (named |> List.forall (fun key -> mapped |> Map.tryFind key = Some [ "*" ]))
+            check $"{label} maps no source that is not in use" (unnamed |> List.forall (mapped.ContainsKey >> not))
+            check $"{label} keeps the ids on the feed alone" (NugetFeed.checkConfiguration written ids).IsEmpty
+            check $"{label} is configured once" (configured written = Ok written)
 
     for label, text in
         [ "only nuget.org", sources $"<clear/>{publicOrg}" ""
@@ -602,17 +601,6 @@ let private unmappedSources (check: string -> bool -> unit) =
     check "nuget.org in another letter case is not added again" (count "api.nuget.org" otherCase = 0 && otherCase.Contains "mirror.test")
     let vendorFirst = sources $"""<add key="echelon-vendor" value="vendor/nuget" /><clear/>{publicOrg}""" ""
     check "a feed source that <clear/> drops is reported" (NugetFeed.checkConfiguration vendorFirst [] |> List.exists (fun problem -> problem.Contains "echelon-vendor"))
-
-    let target = temp "unmapped"
-
-    try
-        let config = Path.Combine(target, "nuget.config")
-        let text = sources $"<clear/>{corp}" ""
-        File.WriteAllText(config, text)
-        check "a private source refuses the feed" (NugetFeed.ensure (fetchFixtures None) target None arca).IsError
-        check "the refused feed writes nothing" (File.ReadAllText config = text && Directory.GetFileSystemEntries target = [| config |])
-    finally
-        Directory.Delete(target, true)
 
 /// A configuration that would refuse the feed is refused while planning, by
 /// every command, before a tool is upgraded or a file is written.
@@ -649,9 +637,9 @@ let private plannedRefusals (check: string -> bool -> unit) =
         let mentions (part: string) = List.exists (fun (problem: string) -> problem.Contains part)
         check "a repository without a configuration has nothing to refuse" (refusals ()).IsEmpty
 
-        let corp = "<configuration><packageSources><clear/><add key=\"corp\" value=\"https://corp.test/v3/index.json\" /></packageSources></configuration>"
+        let corp = "<configuration><packageSources><clear/><add key=\"corp\" value=\"https://corp.test/v3/index.json\" /></packageSources><packageSourceMapping><packageSource key=\"corp\"><package pattern=\"EchelonFoundry.Arca.Core\" /></packageSource></packageSourceMapping></configuration>"
         File.WriteAllText(Path.Combine(target, "nuget.config"), corp)
-        check "upgrade --current plans the refusal of an unmapped source" (refusals () |> mentions "corp")
+        check "upgrade --current plans the refusal of an id mapped elsewhere" (refusals () |> mentions "corp")
 
         File.WriteAllText(Path.Combine(target, "NuGet.config"), corp)
 
@@ -672,8 +660,8 @@ let private plannedRefusals (check: string -> bool -> unit) =
 
         for operation in [ Init; Upgrade ] do
             match Manifest.load manifestPath |> Result.bind (Planner.create target operation) with
-            | Ok _ -> check $"{operation} must refuse an unmapped source while planning" false
-            | Error errors -> check $"{operation} refuses an unmapped source once, while planning" (errors |> List.filter (fun error -> error.Contains "corp") |> List.length = 1)
+            | Ok _ -> check $"{operation} must refuse an id mapped elsewhere while planning" false
+            | Error errors -> check $"{operation} refuses an id mapped elsewhere once, while planning" (errors |> List.filter (fun error -> error.Contains "corp") |> List.length = 1)
 
         check "verify still plans, to report the feed itself" (Manifest.load manifestPath |> Result.bind (Planner.create target Verify)).IsOk
         check "a planned refusal writes nothing" (not (Directory.Exists(Path.Combine(target, "vendor"))) && File.ReadAllText(Path.Combine(target, "nuget.config")) = corp)

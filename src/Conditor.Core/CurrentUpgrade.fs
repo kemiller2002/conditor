@@ -47,8 +47,13 @@ type CurrentUpgradePlan =
       PackageLifecycleTransitions: PackageLifecycleTransition list
       WebPackageTransitions: WebPackageTransition list
       /// NuGet release-asset feeds to establish: an opt-in (no previous
-      /// version) or a version change (previous version's pins move).
+      /// version), a version change (previous version's pins move), or a
+      /// repair of the package source mapping (the same version).
       NugetFeedChanges: (NugetFeedRelease * string option) list
+      /// The other package sources those changes map, each with its patterns.
+      PackageSources: (string * string list) list
+      /// Vendored package files they replace: their bytes changed.
+      ReplacedPackages: string list
       /// nuget.org-distributed application bindings (Aegis) whose
       /// declaration and exact package pins move together.
       NugetBindingTransitions: NugetBindingTransition list
@@ -477,6 +482,16 @@ module CurrentUpgrade =
             |> Option.defaultValue []
             |> List.iter errors.Add
 
+        // An earlier release's mapping can leave out sources the repository's
+        // own file declares. Any feed change repairs that; without one, the
+        // feed is set up again at the version it has.
+        if feedChanges.Count = 0 && not (NugetFeed.lostSources target).Declared.IsEmpty then
+            manifest.Components
+            |> List.tryPick (fun request -> feeds |> Map.tryFind request.Id)
+            |> Option.iter (fun release -> feedChanges.Add(release, Some release.Version))
+
+        let packageSources = if feedChanges.Count = 0 then [] else NugetFeed.plannedSources target
+
         let transitionList : CurrentUpgradeTransition list =
             transitions
             |> Seq.toList
@@ -682,6 +697,10 @@ module CurrentUpgrade =
                 $"nuget-feed|{release.Id}|{from}->{release.Version}|manifest=sha256:{release.ReleaseManifestSha256}|{packages}")
             |> List.ofSeq
 
+        // Only a plan that maps package sources carries this line.
+        let sourceLines =
+            if packageSources.IsEmpty then [] else [ $"nuget-sources|{JsonSerializer.Serialize(packageSources |> List.map (fun (key, patterns) -> key :: patterns))}" ]
+
         // Only a plan that opts in carries these lines, so every other plan's
         // digest -- and any authorization already given for it -- is
         // unchanged.
@@ -712,7 +731,7 @@ module CurrentUpgrade =
             |> List.map (fun (kind, edit) -> WebPackageBinding.foundationsDigestLine kind edit)
 
         let digestMaterial =
-            String.concat "\n" (planLines @ optInLines @ feedLines @ bindingLines @ foundationsLines)
+            String.concat "\n" (planLines @ optInLines @ feedLines @ sourceLines @ bindingLines @ foundationsLines)
 
         targetProfile
         |> Option.map (fun profile ->
@@ -733,6 +752,8 @@ module CurrentUpgrade =
               PackageLifecycleTransitions = packageTransitions |> Seq.toList |> List.sortBy _.Transition.Id
               WebPackageTransitions = webTransitions |> Seq.toList |> List.sortBy _.Id
               NugetFeedChanges = feedChanges |> Seq.toList |> List.sortBy (fun (release, _) -> release.Id)
+              PackageSources = packageSources
+              ReplacedPackages = feedChanges |> Seq.toList |> List.collect (fst >> NugetFeed.changedPackages target)
               NugetBindingTransitions = bindingTransitions |> Seq.toList |> List.sortBy _.Id
               FoundationsEdits = foundationsEdits
               PinRepairs = pinRepairs
@@ -953,7 +974,7 @@ module CurrentUpgrade =
                     (fun state (release, previous) ->
                         state
                         |> Result.bind (fun () ->
-                            NugetFeed.ensure (NugetFeed.fetchWith ctx.ArtifactMirror ctx.Offline) target previous release
+                            NugetFeed.ensure (NugetFeed.fetchVendored target (NugetFeed.fetchWith ctx.ArtifactMirror ctx.Offline)) target previous release
                             |> Result.mapError (fun errors -> $"NuGet feed {release.Id}@{release.Version} failed:" :: errors)))
                     (Ok()))
             |> Result.bind (fun () ->
