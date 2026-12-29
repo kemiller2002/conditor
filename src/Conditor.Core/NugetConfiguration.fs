@@ -564,7 +564,7 @@ module NugetConfiguration =
         match Path.GetDirectoryName path with
         | null -> path
         | parent ->
-            let here = Path.Combine(physical parent, Path.GetFileName path |> Option.ofObj |> Option.defaultValue "")
+            let here = Path.Combine(physical parent, PathText.fileNameOr "" path)
 
             match (if Directory.Exists here then DirectoryInfo(here).ResolveLinkTarget true else null) with
             | null -> here
