@@ -1183,6 +1183,52 @@ let private registryRelease130 check =
                     "the echelon-registry#130 upgrade records the Registry versions"
                     (declaredVersions f.ManifestPath = Map.ofList [ "forma", Some "1.3.1"; "folio", Some "0.4.3"; "echelon-theme", Some "1.1.3" ]))
 
+// ---- echelon-registry#142: Forma 2.2.1 ---------------------------------------
+// echelon-current 1.47.0 (proposed) moves only Forma 1.3.1 -> 2.2.1. Forma
+// 2.0.0 renames nothing but changes the layout of existing markup, so the plan
+// names that boundary, and authorizing the digest authorizes it.
+let private registryRelease142 check =
+    let f =
+        registeredBindingRepository
+            check
+            [ { Id = "forma"; Package = FormaPackage; Stem = FormaStem; Source = "1.3.1"; Target = "2.2.1" } ]
+
+    withPath f.Bin (fun () ->
+        match preview f with
+        | Error errors -> check $"echelon-registry#142 web plan is produced: {joined errors}" false
+        | Ok plan ->
+            check
+                $"current upgrade moves Forma 1.3.1 -> 2.2.1 as a package-manager binding transition: {joined plan.Refusals}"
+                (plan.Refusals.IsEmpty
+                 && plan.Transitions
+                    |> List.map (fun transition -> transition.Id, transition.FromVersion, transition.ToVersion, transition.Mode) = [ "forma", "1.3.1", "2.2.1", "web-package-binding" ])
+
+            check
+                "Forma 1.3.1 -> 2.2.1 names the 2.0.0 boundary alone and binds it into the digest"
+                (match plan.WebPackageTransitions with
+                 | [ transition ] ->
+                     let material = WebPackageTransition.digestMaterial transition
+
+                     transition.Qualification = "exact"
+                     && transition.Boundaries |> List.map _.Release = [ "2.0.0" ]
+                     && material.Contains "\n  crosses|forma|2.0.0|Forma 2.0.0 removes and renames no class"
+                     && not (material.Contains "crosses|forma|1.0.0")
+                 | _ -> false)
+
+            match apply f plan.Digest with
+            | Error errors -> check $"authorized Forma 2.2.1 upgrade succeeds: {joined errors}" false
+            | Ok result ->
+                let asset = releaseAsset "forma" FormaStem "2.2.1"
+
+                check
+                    "Forma 2.2.1 is installed once, as its exact GitHub release-asset pin"
+                    (File.ReadAllLines f.Log
+                     |> Array.toList = [ $"{f.Target}|install --save-exact --save-prod --ignore-scripts --no-audit --no-fund {FormaPackage}@{asset}" ])
+
+                check
+                    "the Forma 2.2.1 upgrade leaves no version drift and records the Registry version"
+                    (result.NoRemainingVersionChanges && declaredVersions f.ManifestPath = Map.ofList [ "forma", Some "2.2.1" ]))
+
 /// The breaking release boundaries, as a pure function of the move.
 let private breakingBoundaries check =
     let crosses id fromVersion toVersion =
@@ -1193,7 +1239,12 @@ let private breakingBoundaries check =
 
     check "moves inside one Forma namespace cross nothing"
         (crosses "forma" "0.13.1" "0.14.0" = [] && crosses "forma" "1.0.0" "1.0.1" = [] && crosses "forma" "1.0.1" "1.0.1" = []
-         && crosses "forma" "1.0.1" "1.3.1" = [])
+         && crosses "forma" "1.0.1" "1.3.1" = []
+         && crosses "forma" "2.0.0" "2.2.1" = [])
+
+    check "Forma 1.3.1 -> 2.2.1 crosses the Forma 2.0.0 boundary, and 0.14.0 -> 2.2.1 crosses both"
+        (crosses "forma" "1.3.1" "2.2.1" = [ "forma", "2.0.0" ]
+         && crosses "forma" "0.14.0" "2.2.1" = [ "forma", "1.0.0"; "forma", "2.0.0" ])
 
     check "the Forma boundary belongs to Forma alone"
         (crosses "folio" "0.4.1" "1.0.1" = [] && crosses "limen" "0.9.1" "1.0.0" = [])
@@ -1341,12 +1392,12 @@ let run (check: string -> bool -> unit) =
     check
         "Conditor qualifies released Forma web-package upgrade boundaries"
         (Registry.qualifiedVersions "forma"
-         |> Option.exists (fun versions -> [ "0.6.1"; "0.9.0"; "0.10.0"; "0.11.0"; "0.12.0"; "0.13.0"; "0.13.1"; "0.14.0"; "1.0.1"; "1.3.1" ] |> List.forall (fun version -> Set.contains version versions))
+         |> Option.exists (fun versions -> [ "0.6.1"; "0.9.0"; "0.10.0"; "0.11.0"; "0.12.0"; "0.13.0"; "0.13.1"; "0.14.0"; "1.0.1"; "1.3.1"; "2.2.1" ] |> List.forall (fun version -> Set.contains version versions))
          && Registry.qualifiedVersions "folio" |> Option.exists (fun versions -> [ "0.4.0"; "0.4.1"; "0.4.3" ] |> List.forall (fun version -> Set.contains version versions)))
 
     check
-        "Conditor does not qualify the unreviewed Forma 1.0.2 to 1.3.0 or Folio 0.4.2 (only the versions it verified)"
-        (Registry.qualifiedVersions "forma" |> Option.exists (fun versions -> [ "1.0.2"; "1.1.0"; "1.2.0"; "1.3.0" ] |> List.forall (fun version -> not (Set.contains version versions)))
+        "Conditor does not qualify the unreviewed Forma 1.0.2 to 1.3.0 and 1.4.0 to 2.2.0 or Folio 0.4.2 (only the versions it verified)"
+        (Registry.qualifiedVersions "forma" |> Option.exists (fun versions -> [ "1.0.2"; "1.1.0"; "1.2.0"; "1.3.0"; "1.6.0"; "2.0.0"; "2.1.0"; "2.1.1"; "2.2.0"; "2.2.2" ] |> List.forall (fun version -> not (Set.contains version versions)))
          && Registry.qualifiedVersions "folio" |> Option.exists (Set.contains "0.4.2" >> not))
 
     breakingBoundaries check
@@ -1371,6 +1422,7 @@ let run (check: string -> bool -> unit) =
         formaWorkflowProjectIsRefusedByCurrent check
         echelonCurrent1390 check
         registryRelease130 check
+        registryRelease142 check
 
     check
         "Conditor qualifies the Registry-current Praxis 3.7.1 and Ordo 1.4.1 lifecycle releases"

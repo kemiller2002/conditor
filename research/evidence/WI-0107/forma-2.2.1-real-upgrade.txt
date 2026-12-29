@@ -1,0 +1,41 @@
+W=<scratch>
+Workstation ready. Installations were not registered for praxis, ordo, percepta, percepta-semantic, dokimos, strata: no usable Praxis (see the reasons above).
+praxis 3.27.1
+34. praxis@3.27.1: praxis verify --strict
+Conditor completed successfully. Lock file: <scratch>/app/.conditor/lock.json
+added 8 packages in 4s
+Current upgrade plan: echelon-current@1.47.0
+  target set: sha256:be390ace370bdea1f54927fbb609dadffb1991034fb0f47c29fb738dde4d46ab
+  manifest:   sha256:cb9805f9ab04e401092760fcad7793c1fedd921741d43e3de6ac8f3d253395ea
+  version transitions:
+    forma: 1.3.1 -> 2.2.1 [web-package-binding]
+  workstation effects: 4 (nested plan sha256:67d49fc7651b63fc50aa411796d4df1f53f8db800051246f1dae7beb391cb8ef)
+     1. MODIFY       ~/.profile :: ~/.profile holds exactly one current conditor:workstation-path block
+     2. DOWNLOAD     ~/.conditor/cache/praxis/3.27.1/praxis-linux-x64.tar.gz :: file ~/.conditor/cache/praxis/3.27.1/praxis-linux-x64.tar.gz has sha256:3339295e285c865920cf7153d838ef5a518e1605c68cb7dcfee5a85287712384
+     3. CREATE       ~/.local/share/echelon/praxis/3.27.1 :: directory ~/.local/share/echelon/praxis/3.27.1 contains praxis
+     4. CREATE       ~/.local/bin/praxis :: `~/.local/bin/praxis --version` exits 0 and reports 3.27.1
+  repository lifecycle upgrades: none
+  web-package bindings:
+    forma: 1.3.1 -> 2.2.1 [web-package-binding] @echelon-foundry/design-system@https://github.com/kemiller2002/forma/releases/download/v2.2.1/echelon-foundry-design-system-2.2.1.tgz (package sha256:79d7a63b2ecb3667a71168a9c31ff885863532200b27009a178f1f0244e6ac
+      crosses forma 2.0.0: Forma 2.0.0 removes and renames no class, attribute or token, but changes the layout of existing markup: layout slots are query containers, so a component in a narrow column takes its narrow layout, several components stack below 20r
+      <scratch>/app: npm install --save-exact --save-prod --ignore-scripts --no-audit --no-fund @echelon-foundry/design-system@https://github.com/kemiller2002/forma/releases/download/v2.2.1/echelon-foundry-design-system-2.2.1.tgz
+      .echelon/foundations.json: capability forma 1.3.1 -> 2.2.1 (sha256:d0b7392b92b4d197a9180b9d9bf30a87d190605e92f70bd7f835e4b6c525f67d)
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:1d99bd3921abc042e28dc4c18784ac3b23b9f057ff09c224988e2ab0a18d506c
+Authorize exactly this current selection with: conditor upgrade --current --target "<scratch>/app" --resolved-set "<repo>/tests/fixtures/registry/echelon-current-1.47.0-linux-x64.json" --resolved-set-sha256 be390ace370bdea1f54927fbb609d
+  final verification: pin consistency across every pin kind, complete repository verify, then authority + lock commit
+Plan digest: sha256:1d99bd3921abc042e28dc4c18784ac3b23b9f057ff09c224988e2ab0a18d506c
+Current upgrade completed: forma
+  authority: <scratch>/app/.conditor/authority/resolved-release-set.json
+  lock:      <scratch>/app/.conditor/lock.json
+  second-plan version drift: none
+2.2.1
+page files present
+  [ok] components: 5 declared component(s) verified
+  [info] execution: disabled by conditor.json
+  "healthy": true,
+verification passed: @echelon-foundry/repository-operating-system@3.27.1
+  1 reliability note(s); report-only, never a verification failure
+
+application foundations passed
+QUAL-OK

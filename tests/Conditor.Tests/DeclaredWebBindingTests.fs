@@ -929,7 +929,7 @@ let private attested check =
         check
             "the plan discloses the attested qualification, its range and key (CON-344)"
             (plan.WebPackageTransitions
-             |> List.exists (fun transition -> transition.Qualification = "attested:>=0.2.0 <2.0.0:registry-test-1"))
+             |> List.exists (fun transition -> transition.Qualification = "attested:>=0.2.0 <3.0.0:registry-test-1"))
 
         npmProduces repo "0.7.0"
 
@@ -963,9 +963,9 @@ let private attested check =
         (Some("registry-test-1", sign key "0.7.0" [ "echelon.other/v1" ], [ "echelon.other/v1" ]))
         "does not claim"
 
-    // Forma's qualified range spans the 0.x and 1.x lines (>=0.2.0 <2.0.0);
+    // Forma's qualified range spans the 0.x and 1.x lines (>=0.2.0 <3.0.0);
     // the next major line, 2.x, is outside it and needs a Conditor build.
-    refusedWith "an attested release outside the qualified range" trusted "2.0.0" (Some("registry-test-1", sign key "2.0.0" contract, contract)) "outside its qualified range"
+    refusedWith "an attested release outside the qualified range" trusted "3.0.0" (Some("registry-test-1", sign key "3.0.0" contract, contract)) "outside its qualified range"
 
     // Forma 1.0.0 is inside the range but denied: its codemod misses names
     // that 1.0.1 migrates (forma#183), so even a valid attestation is refused.

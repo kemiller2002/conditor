@@ -60,7 +60,7 @@ descriptor lists it in `qualifiedVersions`. This is the only rule for
 lifecycle tools.
 
 A project binding's descriptor may also declare `qualifiedRange` (Forma
-`>=0.2.0 <2.0.0`, the 0.x line and the 1.x line this build adds; Folio
+`>=0.2.0 <3.0.0`, the 0.x, 1.x and 2.x lines; Folio
 `>=0.3.0 <1.0.0`, Limen `>=0.6.1 <1.0.0`; forma-workflow `>=1.2.0 <3.0.0`;
 the Echelon theme `>=1.0.0 <2.0.0`) and `deniedVersions`. A transition
 inside the range that crosses a breaking release still discloses it (see
@@ -115,6 +115,7 @@ no such line, and its digest is unchanged.
 | Component | Boundary | Migration |
 |---|---|---|
 | Forma | 1.0.0 | The `ef-` namespace is `forma-` (FORMA-NS-001) and Echelon branding left Forma (BNR-001, EDS-ADR-002). Migrate the application's source with the release's codemod, `tools/NamespaceMigrator` (`--check` reports what remains), and declare `echelon-theme` for an Echelon application. |
+| Forma | 2.0.0 | No class, attribute or token is removed or renamed, but the layout of existing markup changes (layout slots are query containers, several components stack below 20rem, tile rows wrap) and the checker refuses some markup 1.x accepted. Review the application's pages at wide and narrow widths and run its own checks. |
 
 Conditor does not run the codemod or judge the migration; it names the
 boundary so that it is never crossed silently.

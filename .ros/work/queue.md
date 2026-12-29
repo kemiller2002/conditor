@@ -112,3 +112,4 @@
 | WI-0104 | Fix workstation rollback, package feed, scaffold and version upgrade defects | complete |  | medium |
 | WI-0105 | Stop repo create before it publishes files Conditor did not write | complete |  | medium |
 | WI-0106 | Keep a project's own package sources working beside the Echelon feed | complete |  | medium |
+| WI-0107 | Qualify Forma 2.2.1 and the echelon-current 1.47.0 set | ready |  | medium |

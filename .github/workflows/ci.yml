@@ -67,7 +67,7 @@ jobs:
           forma = inventory["forma"]
           assert forma["package"] == "@echelon-foundry/design-system", forma
           assert forma["defaultVersion"] == "0.5.0", forma
-          assert forma["qualifiedVersions"] == ["0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.13.1", "0.14.0", "0.2.0", "0.3.0", "0.4.1", "0.5.0", "0.6.1", "0.9.0", "1.0.1", "1.3.1"], forma
+          assert forma["qualifiedVersions"] == ["0.10.0", "0.11.0", "0.12.0", "0.13.0", "0.13.1", "0.14.0", "0.2.0", "0.3.0", "0.4.1", "0.5.0", "0.6.1", "0.9.0", "1.0.1", "1.3.1", "2.2.1"], forma
           theme = inventory["echelon-theme"]
           assert theme["package"] == "@echelon-foundry/echelon-theme", theme
           assert theme["distribution"] == "npm", theme
@@ -2781,6 +2781,67 @@ jobs:
           dotnet run --project src/Conditor.Cli --configuration Release --no-build -- status --target "$RUNNER_TEMP/conditor-current"
           dotnet run --project src/Conditor.Cli --configuration Release --no-build -- doctor --json --target "$RUNNER_TEMP/conditor-current" > "$RUNNER_TEMP/current-lifecycle-doctor.json"
           grep -F '"healthy": true' "$RUNNER_TEMP/current-lifecycle-doctor.json"
+
+  forma-2-qualification:
+    # Forma 2.2.1, the one selection echelon-current 1.47.0 (proposed in
+    # echelon-registry#142) moves. A repository initialized on 1.46.0 crosses
+    # the Forma 2.0.0 boundary through `upgrade --current`, from the real
+    # release bytes.
+    needs: build-test
+    runs-on: ubuntu-latest
+    env:
+      SET_1460_PATH: tests/fixtures/registry/echelon-current-1.46.0-linux-x64.json
+      SET_1460_SHA256: d47e562690f361ef023a080bf527c225c487929c7ec5fe1974efb5ef8a8ca35d
+      SET_1470_PATH: tests/fixtures/registry/echelon-current-1.47.0-linux-x64.json
+      SET_1470_SHA256: be390ace370bdea1f54927fbb609dadffb1991034fb0f47c29fb738dde4d46ab
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: dotnet restore Conditor.slnx
+      - run: dotnet build Conditor.slnx --configuration Release --no-restore
+      - name: Upgrade a 1.46.0 repository to Forma 2.2.1 and verify it
+        shell: bash
+        run: |
+          set -euo pipefail
+          conditor() { dotnet run --project src/Conditor.Cli --configuration Release --no-build -- "$@"; }
+          echo "$SET_1460_SHA256  $SET_1460_PATH" | sha256sum -c -
+          echo "$SET_1470_SHA256  $SET_1470_PATH" | sha256sum -c -
+          candidate="$GITHUB_WORKSPACE/$SET_1470_PATH"
+          home="$RUNNER_TEMP/forma2-home"; mkdir -p "$home"
+          args=(--resolved-set "$SET_1460_PATH" --resolved-set-sha256 "$SET_1460_SHA256" --home "$home")
+          conditor workstation plan "${args[@]}" --json > "$RUNNER_TEMP/ws-plan.json"
+          jq -e '.refusals == []' "$RUNNER_TEMP/ws-plan.json"
+          conditor workstation apply "${args[@]}" --target-id conditor-ci-forma2 --authorize "$(jq -r .digest "$RUNNER_TEMP/ws-plan.json")"
+          export PATH="$home/.local/bin:$PATH"
+          app="$RUNNER_TEMP/forma2-app"; mkdir -p "$app/.conditor/authority"
+          cp "$SET_1460_PATH" "$app/.conditor/authority/resolved-release-set.json"
+          git -C "$app" init -q -b main
+          git -C "$app" config user.email ci@example.invalid
+          git -C "$app" config user.name ci
+          cat > "$app/conditor.json" <<EOF
+          {"schemaVersion":1,"name":"forma2-app","components":[{"id":"praxis","version":"3.27.1"},{"id":"limen","version":"0.9.1"},{"id":"forma","version":"1.3.1"},{"id":"folio","version":"0.4.3"},{"id":"echelon-theme","version":"1.1.3"}],"requirements":[],"execution":{"enabled":false},"scaffold":{"kind":"fsharp-limen-web","name":"Forma 2 App"},"registryAuthority":{"kind":"resolved-release-set","path":".conditor/authority/resolved-release-set.json","sha256":"$SET_1460_SHA256"}}
+          EOF
+          conditor init --target "$app"
+          (cd "$app" && npm install --ignore-scripts --no-audit --no-fund && git add -A && git commit -qm "1.46.0")
+          upgrade=(upgrade --current --resolved-set "$candidate" --resolved-set-sha256 "$SET_1470_SHA256" --target "$app" --home "$home")
+          conditor "${upgrade[@]}" --check | tee "$RUNNER_TEMP/forma2-check.txt"
+          grep -F "forma: 1.3.1 -> 2.2.1 [web-package-binding]" "$RUNNER_TEMP/forma2-check.txt"
+          grep -F "crosses forma 2.0.0:" "$RUNNER_TEMP/forma2-check.txt"
+          digest=$(sed -n 's/^Plan digest: //p' "$RUNNER_TEMP/forma2-check.txt")
+          conditor "${upgrade[@]}" --authorize "$digest" | tee "$RUNNER_TEMP/forma2-apply.txt"
+          grep -F "second-plan version drift: none" "$RUNNER_TEMP/forma2-apply.txt"
+          test "$(jq -r .version "$app/node_modules/@echelon-foundry/design-system/package.json")" = 2.2.1
+          for page in "$app/src/kernel/index.html" "$app/src/kernel/print.html"; do
+            grep -o 'node_modules/[^"]*' "$page" | while read -r file; do test -f "$app/$file"; done
+          done
+          conditor doctor --json --target "$app" > "$RUNNER_TEMP/forma2-doctor.json"
+          grep -F '"healthy": true' "$RUNNER_TEMP/forma2-doctor.json"
+          (cd "$app" && praxis verify --strict && praxis foundations verify)
 
   empty-repository-smoke:
     needs: build-test

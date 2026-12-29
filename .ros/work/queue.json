@@ -2379,6 +2379,27 @@
       },
       "source": "manual",
       "sourceReference": null
+    },
+    {
+      "id": "WI-0107",
+      "title": "Qualify Forma 2.2.1 and the echelon-current 1.47.0 set",
+      "description": "Owner instruction 2026-12-29 (\"Yes open a pr to condotor and what ever else you need\"). echelon-registry#142 proposes echelon-current 1.47.0, which moves only Forma 1.3.1 -> 2.2.1; REG-RU-007 needs a released Conditor that qualifies it.",
+      "tags": [],
+      "priority": "medium",
+      "status": "ready",
+      "attachments": [],
+      "createdAt": "2026-12-29T16:04:26Z",
+      "updatedAt": "2026-12-29T16:04:27Z",
+      "createdBy": "unknown",
+      "createdByActor": {
+        "kind": "agent",
+        "id": "anthropic/claude-code",
+        "provider": "anthropic",
+        "model": "unknown",
+        "runtime": "claude-code"
+      },
+      "source": "owner",
+      "sourceReference": null
     }
   ]
 }

@@ -4,8 +4,20 @@ Released versions are the `vX.Y.Z` tags; the version is `<Version>` in
 `Directory.Build.props` and `release/requested-version.txt` requests a release.
 Entries start at 0.10.31; earlier history is in the git tags and pull requests.
 
-## Unreleased
+## 0.10.37
 
+- **Qualifies Forma 2.2.1**, so the Registry may select it (echelon-current
+  1.47.0, proposed in echelon-registry#142; WI-0107). 1.4.0 to 2.2.0 stay
+  unqualified.
+  - **Forma 2.0.0 is a breaking boundary.** It renames nothing, but it changes
+    the layout of existing pages and its checker refuses some markup that 1.x
+    accepted. `upgrade --current` names the boundary in the plan. Review your
+    pages at wide and narrow widths before you authorize it.
+  - The default and the indy-init preset stay where they are until the owner
+    approves 1.47.0.
+  - **Re-lock after installing.** The forma descriptor changes, so run
+    `conditor init` once in an existing project that declares Forma. Versions
+    do not change.
 - **`conditor repo create` no longer publishes files it did not write.** In a
   repository without commits it used to commit and push everything Git did not
   ignore. It now stops, names the files that neither Conditor nor its components
