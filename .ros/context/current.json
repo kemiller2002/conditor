@@ -4,7 +4,7 @@
   "repository": "conditor",
   "actor": "anthropic/claude-code",
   "startedAt": "2026-10-06T12:18:11.256Z",
-  "updatedAt": "2026-12-28T10:01:36Z",
+  "updatedAt": "2026-12-29T00:29:38Z",
   "baselineDirtyPaths": [],
   "workItems": [
     {
@@ -4821,6 +4821,17 @@
       },
       "completedAt": "2026-12-28T10:01:36Z",
       "conclusion": "First commit holds only checked files; others are named and need an explicit option; 2089 tests pass"
+    },
+    {
+      "id": "WI-0106",
+      "type": "task",
+      "state": "active",
+      "semanticState": "active",
+      "evidence": [],
+      "updatedAt": "2026-12-29T00:29:38Z",
+      "telemetryExecutionIds": [
+        "EXE-20261229T002939020Z-8afa4cc0"
+      ]
     }
   ]
 }

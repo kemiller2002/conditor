@@ -16,7 +16,6 @@ open System.Security.Cryptography
 open System.Text
 open System.Text.Json
 open System.Text.RegularExpressions
-open System.Xml.Linq
 
 module NugetFeed =
     [<Literal>]
@@ -31,11 +30,11 @@ module NugetFeed =
 
     /// The feed directory, relative to the repository root.
     [<Literal>]
-    let FeedDirectory = "vendor/nuget"
+    let FeedDirectory = NugetConfiguration.FeedDirectory
 
     /// The NuGet.config package source key of the feed.
     [<Literal>]
-    let SourceKey = "echelon-vendor"
+    let SourceKey = NugetConfiguration.SourceKey
 
     [<Literal>]
     let private LockSchema = "conditor.nuget-feed-lock/v1"
@@ -210,265 +209,12 @@ module NugetFeed =
             | _ -> None)
         |> List.ofArray
 
-    let private element (name: string) = XName.Get name
+    /// The repository's configuration text with the feed mapped, when .NET
+    /// inherits nothing. See `NugetConfiguration.configure`.
+    let configure existing packageIds = NugetConfiguration.configure [] existing packageIds
 
-    let private attribute (name: string) (node: XElement) =
-        match node.Attribute(XName.Get name) with
-        | null -> None
-        | value -> Some value.Value
-
-    /// The entries .NET uses in a section. It first drops every entry equal to
-    /// an earlier one, whatever its letter case, and so every <clear/> but the
-    /// first; then that <clear/> drops the entries before it.
-    let private active (name: string) (section: XElement option) : XElement list =
-        let identity (entry: XElement) =
-            let attributes = entry.Attributes() |> Seq.map (fun a -> a.Name.LocalName, a.Value.ToLowerInvariant()) |> Seq.sort |> List.ofSeq
-            entry.Name.LocalName, attributes, String.Concat(entry.Nodes())
-
-        let entries =
-            section
-            |> Option.map (fun node -> node.Elements() |> List.ofSeq)
-            |> Option.defaultValue []
-            |> List.distinctBy identity
-
-        entries
-        |> List.tryFindIndex (fun entry -> entry.Name = element "clear")
-        |> Option.map (fun cleared -> entries |> List.skip (cleared + 1))
-        |> Option.defaultValue entries
-        |> List.filter (fun entry -> entry.Name = element name)
-
-    /// Puts an entry first in a section, but after any <clear/>.
-    let private addFirst (section: XElement) (entry: XElement) =
-        match section.Elements(element "clear") |> Seq.tryLast with
-        | Some clear -> clear.AddAfterSelf entry
-        | None -> section.AddFirst entry
-
-    [<Literal>]
-    let private PublicKey = "nuget.org"
-
-    [<Literal>]
-    let private PublicAddress = "https://api.nuget.org/v3/index.json"
-
-    let private isKey (expected: string) (key: string) = String.Equals(key, expected, StringComparison.OrdinalIgnoreCase)
-
-    let private hasKey (expected: string) (entry: XElement) =
-        attribute "key" entry |> Option.exists (isKey expected)
-
-    /// Removes the entries of a key that .NET already drops. Left before a
-    /// <clear/>, one can still make .NET drop or refuse its replacement.
-    let private removeDropped (section: XElement) (name: string) (key: string) =
-        section.Elements(element name) |> Seq.filter (hasKey key) |> List.ofSeq |> List.iter _.Remove()
-
-    /// One name for every address of nuget.org; any other address is itself.
-    let private address (value: string) =
-        match Uri.TryCreate(value, UriKind.Absolute) with
-        | true, uri when (uri |> Option.ofObj |> Option.exists (fun known -> Set.contains known.Host (set [ "api.nuget.org"; "www.nuget.org"; "nuget.org" ]))) -> PublicAddress
-        | _ -> value
-
-    /// A package source mapping: each source, and the patterns it serves.
-    let private mappingOf (patterns: (string * string list) list) =
-        XElement(
-            element "packageSourceMapping",
-            [| for key, served in patterns ->
-                   XElement(
-                       element "packageSource",
-                       XAttribute(element "key", key),
-                       [| for pattern in served -> XElement(element "package", XAttribute(element "pattern", pattern)) |]
-                   ) |]
-        )
-
-    /// Why a file without a mapping cannot be mapped safely. .NET searches
-    /// only mapped sources, and Conditor maps everything but its own packages
-    /// to nuget.org, so any other active source would no longer be searched,
-    /// and its private package ids would be looked up on nuget.org.
-    let private unmappedSources (root: XElement) : string option =
-        let section (name: string) = root.Element(element name) |> Option.ofObj
-        let entries name = active "add" (section name)
-
-        let disabled =
-            entries "disabledPackageSources" |> List.choose (attribute "key") |> Set.ofList
-
-        // .NET reads only the first of two entries with one key.
-        let sources =
-            entries "packageSources"
-            |> List.map (fun add -> attribute "key" add |> Option.defaultValue "", attribute "value" add |> Option.defaultValue "" |> address)
-            |> List.distinctBy (fun (key, _) -> key.ToLowerInvariant())
-
-        let enabled =
-            sources |> List.filter (fun (key, _) -> not (disabled.Contains key || isKey SourceKey key))
-
-        // Where `*` goes; None when that source is disabled.
-        let everythingElse =
-            if disabled |> Set.exists (isKey PublicKey) then
-                None
-            else
-                sources
-                |> List.tryFind (fst >> isKey PublicKey)
-                |> Option.map snd
-                |> Option.orElse (Some PublicAddress)
-
-        match enabled |> List.filter (fun (key, value) -> not (isKey PublicKey key) && Some value <> everythingElse) with
-        | [] -> None
-        | lost ->
-            // Without <clear/>, nuget.org normally comes from the user's own
-            // configuration, so it needs a mapping too.
-            let inherited =
-                section "packageSources" |> Option.exists (fun node -> node.Element(element "clear") |> isNull)
-                && everythingElse.IsSome
-                && not (enabled |> List.exists (fun (key, value) -> isKey PublicKey key || value = PublicAddress))
-
-            let keys = (enabled |> List.map fst) @ (if inherited then [ PublicKey ] else [])
-            let named = lost |> List.map fst |> String.concat ", "
-
-            String.concat
-                "\n"
-                [ $"NuGet.config names package sources that no package source mapping covers: {named}. With Conditor's feed .NET would stop searching them and look up their packages on nuget.org, so nothing was changed."
-                  "Add these lines inside <configuration>, in place of any source mapping section already there, and run Conditor again:"
-                  (mappingOf (keys |> List.map (fun key -> key, [ "*" ]))).ToString()
-                  "They keep every source searched for every package, as now. To look up private packages only in their own source, replace its \"*\" with their id prefix, such as \"Company.*\"." ]
-            |> Some
-
-    /// NuGet.config with the feed source and a package source mapping that
-    /// sends exactly `packageIds` to the feed and everything else where it
-    /// went before (nuget.org when nothing was mapped). Existing content is
-    /// kept. A conflicting source key, a package id another source already
-    /// maps, or another source without any mapping is refused.
-    let configure (existing: string option) (packageIds: string list) : Result<string, string> =
-        try
-            let document =
-                match existing with
-                | Some text when not (String.IsNullOrWhiteSpace text) -> XDocument.Parse(text, LoadOptions.None)
-                | _ -> XDocument(XElement(element "configuration"))
-
-            match document.Root with
-            | null -> Error "NuGet.config has no root element"
-            | root when root.Name.LocalName <> "configuration" -> Error "NuGet.config's root element is not <configuration>"
-            | root ->
-                let child (name: string) =
-                    match root.Element(element name) with
-                    | null ->
-                        let created = XElement(element name)
-                        root.Add created
-                        created
-                    | found -> found
-
-                let sources = child "packageSources"
-
-                let adds = active "add" (Some sources)
-
-                let mapping = child "packageSourceMapping"
-                let mapped () = active "packageSource" (Some mapping)
-                // A section that maps nothing is no mapping to .NET.
-                let hadMapping = not (mapped ()).IsEmpty
-                let unmapped = if hadMapping then None else unmappedSources root
-
-                let mappedElsewhere =
-                    mapped ()
-                    |> List.filter (hasKey SourceKey >> not)
-                    |> List.collect (fun source ->
-                        source.Elements(element "package")
-                        |> Seq.choose (attribute "pattern")
-                        |> Seq.map (fun pattern -> attribute "key" source |> Option.defaultValue "", pattern)
-                        |> List.ofSeq)
-
-                let conflicts =
-                    packageIds
-                    |> List.choose (fun id ->
-                        mappedElsewhere
-                        |> List.tryFind (fun (_, pattern) -> String.Equals(pattern, id, StringComparison.OrdinalIgnoreCase))
-                        |> Option.map (fun (key, _) -> $"NuGet.config already maps {id} to package source '{key}'"))
-
-                match adds |> List.tryFind (hasKey SourceKey) with
-                | Some known when attribute "value" known <> Some FeedDirectory ->
-                    let value = attribute "value" known
-                    Error $"NuGet.config already defines package source '{SourceKey}' as '{value |> Option.defaultValue String.Empty}', not '{FeedDirectory}'"
-                | _ when not conflicts.IsEmpty -> Error(String.concat "; " conflicts)
-                | _ when unmapped.IsSome -> Error unmapped.Value
-                | known ->
-                    if known.IsNone then
-                        removeDropped sources "add" SourceKey
-                        sources.Add(XElement(element "add", XAttribute(XName.Get "key", SourceKey), XAttribute(XName.Get "value", FeedDirectory)))
-
-                    // A mapping, once present, must cover every package. When
-                    // there was none, everything else keeps coming from
-                    // nuget.org, which this file then declares explicitly.
-                    if not hadMapping then
-                        if not (adds |> List.exists (hasKey PublicKey)) then
-                            removeDropped sources "add" PublicKey
-
-                            addFirst
-                                sources
-                                (XElement(
-                                    element "add",
-                                    XAttribute(XName.Get "key", PublicKey),
-                                    XAttribute(XName.Get "value", PublicAddress),
-                                    XAttribute(XName.Get "protocolVersion", "3")
-                                ))
-
-                        removeDropped mapping "packageSource" PublicKey
-                        mapping.Add(XElement(element "packageSource", XAttribute(XName.Get "key", PublicKey), XElement(element "package", XAttribute(XName.Get "pattern", "*"))))
-
-                    let vendor =
-                        match
-                            mapped ()
-                            |> List.tryFind (hasKey SourceKey)
-                        with
-                        | Some found -> found
-                        | None ->
-                            removeDropped mapping "packageSource" SourceKey
-                            let created = XElement(element "packageSource", XAttribute(XName.Get "key", SourceKey))
-                            addFirst mapping created
-                            created
-
-                    let present =
-                        vendor.Elements(element "package") |> Seq.choose (attribute "pattern") |> Set.ofSeq
-
-                    for id in packageIds |> List.sort do
-                        if not (present.Contains id) then
-                            vendor.Add(XElement(element "package", XAttribute(XName.Get "pattern", id)))
-
-                    let settings = Xml.XmlWriterSettings(Indent = true, Encoding = UTF8Encoding(false))
-                    use stream = new MemoryStream()
-
-                    do
-                        use writer = Xml.XmlWriter.Create(stream, settings)
-                        document.Save writer
-
-                    Ok(Encoding.UTF8.GetString(stream.ToArray()) + "\n")
-        with :? Xml.XmlException as ex ->
-            Error $"NuGet.config is not valid XML: {ex.Message}"
-
-    /// Problems with how NuGet.config maps the feed's packages: each id must
-    /// map to the feed and to no other source.
-    let checkConfiguration (text: string) (packageIds: string list) =
-        try
-            let document = XDocument.Parse text
-
-            match document.Root with
-            | null -> [ "NuGet.config has no root element" ]
-            | root ->
-                let sources = active "add" (root.Element(element "packageSources") |> Option.ofObj)
-                let mappings = active "packageSource" (root.Element(element "packageSourceMapping") |> Option.ofObj)
-
-                let mappedTo id =
-                    mappings
-                    |> List.filter (fun source ->
-                        source.Elements(element "package")
-                        |> Seq.choose (attribute "pattern")
-                        |> Seq.exists (fun pattern -> String.Equals(pattern, id, StringComparison.OrdinalIgnoreCase)))
-                    |> List.choose (attribute "key")
-
-                [ if not (sources |> List.exists (fun add -> hasKey SourceKey add && attribute "value" add = Some FeedDirectory)) then
-                      $"NuGet.config does not define package source '{SourceKey}' as '{FeedDirectory}'"
-                  for id in packageIds do
-                      match mappedTo id with
-                      | [ key ] when isKey SourceKey key -> ()
-                      | [] -> $"NuGet.config does not map {id} to '{SourceKey}'"
-                      | keys ->
-                          let named = String.concat ", " keys
-                          $"NuGet.config maps {id} to {named}, not only '{SourceKey}'" ]
-        with :? Xml.XmlException as ex ->
-            [ $"NuGet.config is not valid XML: {ex.Message}" ]
+    /// Problems in one configuration text, when .NET inherits nothing.
+    let checkConfiguration text packageIds = NugetConfiguration.check [] text packageIds
 
     /// One version pin in an MSBuild file's text: where its version is written.
     type VersionPin =
@@ -583,6 +329,17 @@ module NugetFeed =
     let private full (target: string) (relative: string) =
         Path.GetFullPath(Path.Combine(Path.GetFullPath target, relative))
 
+    /// Fetches a package from the repository's own feed when it still holds
+    /// the Registry's bytes, otherwise as `fallback` does.
+    let fetchVendored (target: string) (fallback: Fetch) : Fetch =
+        fun package ->
+            let path = full target (packagePath package)
+
+            if File.Exists path && sha256Bytes (File.ReadAllBytes path) = package.Sha256 then
+                Ok(File.ReadAllBytes path)
+            else
+                fallback package
+
     /// The repository's NuGet configuration file: the one .NET reads,
     /// whatever its letter case, or `NuGet.config` when there is none. Names
     /// come from the directory itself, so on a case-insensitive disk one file
@@ -594,7 +351,7 @@ module NugetFeed =
         let readable = set [ "nuget.config"; "NuGet.config"; "NuGet.Config" ]
 
         let present =
-            Directory.EnumerateFiles(full target ".")
+            (if Directory.Exists(full target ".") then Directory.EnumerateFiles(full target ".") else Seq.empty)
             |> Seq.map (PathText.fileNameOr "")
             |> Seq.filter (fun name -> String.Equals(name, "NuGet.config", StringComparison.OrdinalIgnoreCase))
             |> Seq.sort
@@ -612,8 +369,120 @@ module NugetFeed =
     let private configured (target: string) (packageIds: string list) : Result<string * string, string> =
         nugetConfigPath target
         |> Result.bind (fun config ->
-            configure (if File.Exists config then Some(File.ReadAllText config) else None) packageIds
+            NugetConfiguration.inherited target
+            |> Result.bind (fun levels ->
+                NugetConfiguration.configure levels (if File.Exists config then Some(File.ReadAllText config) else None) packageIds)
             |> Result.map (fun text -> config, text))
+
+    /// The entries that setting up the feed adds to the mapping besides its
+    /// own: each source and its patterns, for a plan. Empty when the
+    /// configuration is refused; `planProblems` says why.
+    let plannedSources (target: string) : (string * string list) list =
+        try
+            match nugetConfigPath target, NugetConfiguration.inherited target with
+            | Ok config, Ok levels ->
+                NugetConfiguration.planned levels (if File.Exists config then Some(File.ReadAllText config) else None)
+            | _ -> []
+        with
+        | :? IOException
+        | :? UnauthorizedAccessException -> []
+
+    let private sourcesText (verb: string) (sources: (string * string list) list) =
+        let isRestricted (_, patterns) = patterns <> [ "*" ]
+
+        let shown (key, patterns) =
+            let name = NugetConfiguration.shownName key
+            if isRestricted (key, patterns) then $"""{name} ({String.concat ", " patterns})""" else name
+
+        // nuget.org is normally there on every machine.
+        let warning =
+            if sources |> List.exists (fun source -> isRestricted source && fst source <> "nuget.org") then
+                " Packages that match the patterns in brackets need that source on every machine, build servers included: without it they do not restore, even when nuget.org has them."
+            else
+                ""
+
+        match sources with
+        | [] -> None
+        | _ ->
+            let names = sources |> List.map shown |> List.distinct |> String.concat ", "
+            Some $"NuGet.config {verb} your package sources, so they stay searched: {names}. You commit that file: check that these names may be shared.{warning}"
+
+    /// The line that names the sources a plan will write.
+    let plannedText = sourcesText "will map"
+
+    /// The line that names the sources a finished command wrote.
+    let writtenText = sourcesText "now maps"
+
+    /// The vendored package files that setting up the feed replaces because
+    /// their bytes are not the Registry's.
+    let changedPackages (target: string) (release: NugetFeedRelease) : string list =
+        try
+            release.Packages
+            |> List.filter (fun package ->
+                let path = full target (packagePath package)
+                File.Exists path && sha256Bytes (File.ReadAllBytes path) <> package.Sha256)
+            |> List.map packagePath
+        with
+        | :? IOException
+        | :? UnauthorizedAccessException -> []
+
+    /// Runs a command that sets up a feed and, when it fails, puts back every
+    /// file the feed owns: the configuration and `vendor/nuget`.
+    let restoringOnFailure (target: string) (action: unit -> Result<'value, string list>) : Result<'value, string list> =
+        let feed = full target FeedDirectory
+        let vendor = Path.GetDirectoryName feed |> Option.ofObj |> Option.defaultValue feed
+
+        let isConfiguration (path: string) =
+            String.Equals(PathText.fileNameOr "" path, "NuGet.config", StringComparison.OrdinalIgnoreCase)
+
+        let current () =
+            let filesIn directory = if Directory.Exists directory then Directory.GetFiles directory |> List.ofArray else []
+
+            (filesIn (full target ".") |> List.filter isConfiguration) @ filesIn feed
+            |> List.map (fun path -> path, File.ReadAllBytes path)
+            |> Map.ofList
+
+        let before = current ()
+        let directories = [ feed; vendor ] |> List.filter (Directory.Exists >> not)
+
+        match action () with
+        | Ok value -> Ok value
+        | Error errors ->
+            try
+                let after = current ()
+
+                for path in after.Keys do
+                    if not (before.ContainsKey path) then File.Delete path
+
+                for path, bytes in Map.toList before do
+                    if Map.tryFind path after <> Some bytes then
+                        Directory.CreateDirectory(Path.GetDirectoryName path |> Option.ofObj |> Option.defaultValue ".") |> ignore
+                        File.WriteAllBytes(path, bytes)
+
+                for directory in directories do
+                    if Directory.Exists directory && Seq.isEmpty (Directory.EnumerateFileSystemEntries directory) then
+                        Directory.Delete directory
+
+                if after = before then
+                    Error errors
+                else
+                    Error(errors @ [ $"The command failed, so NuGet.config and {FeedDirectory} were put back as they were." ])
+            with
+            | :? IOException
+            | :? UnauthorizedAccessException as ex ->
+                Error(errors @ [ $"The command failed after it changed NuGet.config or {FeedDirectory}, and they could not be put back: {ex.Message} Compare them with your last commit." ])
+
+    /// The sources in use that an earlier release's mapping left out: those
+    /// the repository's file declares, and those only this machine has. An
+    /// unreadable configuration has none; `verify` reports it.
+    let lostSources (target: string) : NugetConfiguration.LostSources =
+        try
+            match nugetConfigPath target, NugetConfiguration.inherited target with
+            | Ok config, Ok levels when File.Exists config -> NugetConfiguration.lost levels (File.ReadAllText config)
+            | _ -> NugetConfiguration.noneLost
+        with
+        | :? IOException
+        | :? UnauthorizedAccessException -> NugetConfiguration.noneLost
 
     /// Why the NuGet configuration would refuse this release's feed, read
     /// while planning so that nothing is changed first.
@@ -630,7 +499,8 @@ module NugetFeed =
 
     /// Problems with the feed in a repository: the lock must be exactly this
     /// release's, every package file must hold the Registry's bytes, and
-    /// NuGet.config must map every package id to the feed only. Empty means
+    /// NuGet.config must map every package id to the feed only and still
+    /// search the other sources it declares. Empty means
     /// the feed is established.
     let verify (target: string) (release: NugetFeedRelease) =
         let lock = full target (lockPath release)
@@ -652,7 +522,10 @@ module NugetFeed =
           match nugetConfigPath target with
           | Error problem -> problem
           | Ok config when not (File.Exists config) -> "NuGet.config is missing"
-          | Ok config -> yield! checkConfiguration (File.ReadAllText config) (release.Packages |> List.map _.PackageId) ]
+          | Ok config ->
+              match NugetConfiguration.inherited target with
+              | Error problem -> problem
+              | Ok levels -> yield! NugetConfiguration.check levels (File.ReadAllText config) (release.Packages |> List.map _.PackageId) ]
 
     /// Every MSBuild project or props/targets file in a repository, outside
     /// build output, vendored and Conditor-owned directories.

@@ -1243,6 +1243,8 @@ ComponentSchemaTests.runStalenessPolicy check
 DriftTests.run check ComponentSchemaTests.validateDriftReport
 VerificationGateTests.run check
 NugetFeedTests.run check
+NugetSourcesTests.run check
+NugetSourceSafetyTests.run check
 NugetBindingTests.run check
 LibraryScaffoldTests.run check
 WebScaffoldTests.run check

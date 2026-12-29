@@ -87,6 +87,22 @@ module Doctor =
                   StandardError = String.Join(Environment.NewLine, problems) }
         | _ -> ProcessRunner.run target action
 
+    /// Package sources only this machine has, which the feed's mapping leaves
+    /// out. Other machines may not have them, so `verify` passes.
+    let private packageSourceFindings target =
+        let lost = NugetFeed.lostSources target
+
+        match lost.Inherited @ lost.Unwritable with
+        | [] -> []
+        | names ->
+            let first = if lost.Unwritable.IsEmpty then "Run" else "Give each a plain name, without an address or outer white space. Then run"
+
+            [ { Code = "COND-DOC-NUGET-SOURCES"
+                Severity = Warning
+                Area = "nuget"
+                Detail = $".NET inherits package sources here that NuGet.config does not map, so it does not search them: {NugetConfiguration.shownNames names}."
+                Remediation = Some $"{first} 'conditor upgrade' to map them by name in the file you commit. .NET then looks for every package there too, except the feed's own. To keep them unsearched, list them under disabledPackageSources." } ]
+
     let private lifecycleDoctorFindings target manifest =
         match Planner.create target Doctor manifest with
         | Result.Error errors ->
@@ -194,6 +210,9 @@ module Doctor =
         addStatusFindings findings status
 
         lifecycleDoctorFindings target manifest
+        |> List.iter findings.Add
+
+        packageSourceFindings target
         |> List.iter findings.Add
 
         testEnvironmentFindings target TestEnvironment.processEnvironment

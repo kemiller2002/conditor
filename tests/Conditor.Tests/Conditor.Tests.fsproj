@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Conditor.Core/Conditor.Core.fsproj" />
+    <!-- Built for the tests that run the command itself. -->
+    <ProjectReference Include="../../src/Conditor.Cli/Conditor.Cli.fsproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="EchelonCurrent.fs" />
@@ -39,6 +41,8 @@
     <Compile Include="SupervisorTests.fs" />
     <Compile Include="RequirementsImportTests.fs" />
     <Compile Include="NugetFeedTests.fs" />
+    <Compile Include="NugetSourcesTests.fs" />
+    <Compile Include="NugetSourceSafetyTests.fs" />
     <Compile Include="NugetBindingTests.fs" />
     <Compile Include="UnattendedReadinessTests.fs" />
     <Compile Include="CiPolicyTests.fs" />

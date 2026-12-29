@@ -12,6 +12,8 @@ module Upgrade =
 
     type UpgradeResult =
         { ChangedComponents: string list
+          /// The plan that was carried out.
+          Plan: InstallationPlan
           LockPath: string }
 
     let private componentMap (manifest: ProjectManifest) =
@@ -124,9 +126,15 @@ module Upgrade =
         | Ok plan ->
             let changed = Set.ofList changedIds
 
+            // An earlier release's mapping can leave package sources out.
+            // Setting the feed up again, at the version it has, maps them.
+            let lost = NugetFeed.lostSources target
+            let repairsFeed = not (lost.Declared.IsEmpty && lost.Inherited.IsEmpty)
+
             let actions =
                 plan.Actions
-                |> List.filter (fun action -> changed.Contains action.ComponentId)
+                |> List.filter (fun action ->
+                    changed.Contains action.ComponentId || (repairsFeed && action.Kind = NugetFeedInstall))
 
             Ok { plan with Actions = actions }
 
@@ -165,6 +173,8 @@ module Upgrade =
         match preview target manifest with
         | Error errors -> Error errors
         | Ok preview ->
+            Installer.restoringFeed target preview.Plan
+            <| fun () ->
             let movedBindings =
                 preview.NugetBindings
                 |> List.fold (fun state binding -> state |> Result.bind (fun () -> NugetBinding.apply target binding)) (Ok())
@@ -182,4 +192,5 @@ module Upgrade =
 
                         Ok
                             { ChangedComponents = preview.ChangedComponents
+                              Plan = preview.Plan
                               LockPath = lockPath }

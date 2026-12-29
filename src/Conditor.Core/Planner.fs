@@ -426,7 +426,10 @@ module Planner =
                             |> List.filter (errors.Contains >> not)
                             |> List.iter errors.Add
 
-                            feedAction NugetFeedInstall (EnsureNugetFeed(release, None))
+                            // The first feed maps the other sources for all.
+                            let isFirst = actions |> Seq.forall (fun action -> action.Kind <> NugetFeedInstall)
+                            let sources = if isFirst then NugetFeed.plannedSources target else []
+                            feedAction NugetFeedInstall (EnsureNugetFeed(release, None, { Sources = sources; Replaced = NugetFeed.changedPackages target release }))
                             feedAction NugetFeedVerify (VerifyNugetFeed release)
                         | Verify
                         | Doctor -> feedAction NugetFeedVerify (VerifyNugetFeed release)

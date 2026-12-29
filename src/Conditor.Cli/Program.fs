@@ -128,6 +128,9 @@ let private registerRepositoryComponents (target: string) (plan: InstallationPla
 let private recordingFiles (target: string) (action: unit -> 'result) =
     WrittenFiles.recording ProcessRunner.runProcess target action
 
+let private printFeedOutcome plan =
+    Installer.feedOutcome plan |> List.iter (fun (line: string) -> Console.WriteLine line)
+
 let private run operation shouldExecute target selection =
     match Manifest.load selection.ManifestPath with
     | Error errors ->
@@ -145,7 +148,10 @@ let private run operation shouldExecute target selection =
             if not shouldExecute then
                 0
             else
-                match Installer.executeWithSignals target selection.ManifestPath plan with
+                let executed = Installer.executeWithSignals target selection.ManifestPath plan
+                if executed.IsOk then printFeedOutcome plan
+
+                match executed with
                 | Ok(lockPath, signals) when not signals.IsEmpty ->
                     Console.WriteLine
                         $"Structural review signals ({signals.Length}; reported by integrity gates, not blocking):"
@@ -580,6 +586,8 @@ let private printCurrentUpgradePlan (plan: CurrentUpgradePlan) =
         for release, previous in plan.NugetFeedChanges do
             let change =
                 match previous with
+                | Some fromVersion when fromVersion = release.Version ->
+                    $"{release.Version}, map the package sources that .NET stopped searching,"
                 | Some fromVersion -> $"{fromVersion} -> {release.Version}"
                 | None -> $"opt in at {release.Version}"
 
@@ -587,6 +595,11 @@ let private printCurrentUpgradePlan (plan: CurrentUpgradePlan) =
 
             for package in release.Packages do
                 Console.WriteLine $"      {package.PackageId} {package.Version} (sha256:{package.Sha256})"
+
+        NugetFeed.plannedText plan.PackageSources |> Option.iter (fun text -> Console.WriteLine $"    {text}")
+
+        for path in plan.ReplacedPackages do
+            Console.WriteLine $"    will replace {path}, because its bytes did not match the Registry digest"
 
     if not plan.NugetBindingTransitions.IsEmpty then
         Console.WriteLine "  NuGet application bindings (declaration and exact package pins move together):"
@@ -820,6 +833,7 @@ let private runUpgrade (args: string array) checkOnly target manifestPath =
                     let changed = String.Join(", ", result.ChangedComponents)
                     Console.WriteLine $"Conditor upgraded lifecycle components: {changed}"
 
+                printFeedOutcome result.Plan
                 Console.WriteLine $"Updated lock: {result.LockPath}"
                 0
 
@@ -881,8 +895,9 @@ let private runRepair target manifestPath =
         writeErrors errors
         2
     | Ok manifest ->
-        match Repair.reconcile target manifestPath manifest with
-        | Ok() ->
+        match Repair.carryOut target manifestPath manifest with
+        | Ok plan ->
+            printFeedOutcome plan
             Console.WriteLine "Conditor repair completed successfully."
             0
         | Error errors ->
